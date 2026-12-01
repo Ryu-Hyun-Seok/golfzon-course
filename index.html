@@ -370,7 +370,12 @@
                 <button id="closeLightboxBtn" type="button" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm font-bold cursor-pointer">✕</button>
             </div>
             <div class="p-4 flex items-center justify-center bg-slate-950 min-h-[280px] max-h-[70vh]">
-                <img id="lightboxImage" src="" alt="홀 미니맵" class="max-h-[62vh] w-auto object-contain rounded-lg">
+                <img id="lightboxImage" src="" alt="홀 미니맵" referrerpolicy="no-referrer" class="max-h-[62vh] w-auto object-contain rounded-lg">
+                <div id="lightboxError" class="hidden text-center space-y-2 p-4">
+                    <div class="text-2xl">🗺️</div>
+                    <p class="text-xs sm:text-sm font-bold text-slate-300">미니맵 이미지를 불러올 수 없습니다.</p>
+                    <p id="lightboxErrorUrl" class="text-[11px] text-slate-500 break-all max-w-md"></p>
+                </div>
             </div>
             <div class="px-4 py-3 flex items-center justify-between border-t border-slate-800 bg-slate-900">
                 <button id="lightboxPrevBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer">← 이전 홀</button>
@@ -653,6 +658,16 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function normalizeGolfzonImageUrl(url) {
+            const raw = String(url || '').trim();
+            if (!raw) return '';
+            if (raw.startsWith('//')) return 'https:' + raw;
+            if (raw.startsWith('http://')) return 'https://' + raw.slice(7);
+            if (raw.startsWith('https://')) return raw;
+            if (raw.startsWith('/')) return 'https://spimg.golfzon.com' + raw;
+            return 'https://spimg.golfzon.com/' + raw;
+        }
+
         function showToast(msg) {
             const container = document.getElementById('toastContainer');
             if (!container) return;
@@ -807,7 +822,7 @@
                         height,
                         effDist,
                         status,
-                        mapUrl: row[11] || ''
+                        mapUrl: normalizeGolfzonImageUrl(row[11] || '')
                     };
                 });
 
@@ -1292,8 +1307,9 @@
 
             // Logo or Fallback Initial
             const initial = escapeHTML((course.name || 'G').trim().slice(0, 2));
-            const logoHTML = course.image
-                ? `<img src="${escapeHTML(course.image)}" alt="${escapeHTML(course.name)}" class="w-12 h-12 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0" onerror="this.outerHTML='<div class=\\'w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#005A3C] font-black text-xs flex items-center justify-center shrink-0\\'>${initial}</div>'">`
+            const logoUrl = normalizeGolfzonImageUrl(course.image);
+            const logoHTML = logoUrl
+                ? `<img src="${escapeHTML(logoUrl)}" alt="${escapeHTML(course.name)}" referrerpolicy="no-referrer" class="w-12 h-12 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0" onerror="this.outerHTML='<div class=\\'w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#005A3C] font-black text-xs flex items-center justify-center shrink-0\\'>${initial}</div>'">`
                 : `<div class="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#005A3C] font-black text-xs flex items-center justify-center shrink-0">${initial}</div>`;
 
             // Style badge
@@ -1543,9 +1559,46 @@
             const hole = holes[state.lightboxHoleIdx];
             if (!hole) return;
 
+            const imgEl = document.getElementById('lightboxImage');
+            const errEl = document.getElementById('lightboxError');
+            const errUrlEl = document.getElementById('lightboxErrorUrl');
+
             document.getElementById('lightboxTitle').textContent = `${course.name} — ${hole.holeNo}번 홀 (Par ${hole.par})`;
-            document.getElementById('lightboxImage').src = hole.mapUrl || '';
             document.getElementById('lightboxSubInfo').textContent = `실측 ${hole.rawDist}m · 고저차 ${hole.height > 0 ? '+' : ''}${hole.height}m · 체감 ${hole.effDist}m`;
+
+            if (!hole.mapUrl) {
+                imgEl.classList.add('hidden');
+                imgEl.src = '';
+                errEl.classList.remove('hidden');
+                errUrlEl.textContent = '이 홀의 미니맵 URL 데이터가 없습니다.';
+                return;
+            }
+
+            const rawUrl = hole.mapUrl;
+            const candidates = [rawUrl];
+            if (rawUrl.includes('spimg.golfzon.com')) {
+                candidates.push(rawUrl.replace('spimg.golfzon.com', 'img.golfzon.com'));
+                candidates.push(rawUrl.replace('spimg.golfzon.com', 'www.golfzon.com'));
+            }
+            let tryIdx = 0;
+
+            errEl.classList.add('hidden');
+            imgEl.classList.remove('hidden');
+            imgEl.onload = () => {
+                errEl.classList.add('hidden');
+                imgEl.classList.remove('hidden');
+            };
+            imgEl.onerror = () => {
+                tryIdx++;
+                if (tryIdx < candidates.length) {
+                    imgEl.src = candidates[tryIdx];
+                } else {
+                    imgEl.classList.add('hidden');
+                    errEl.classList.remove('hidden');
+                    errUrlEl.textContent = rawUrl;
+                }
+            };
+            imgEl.src = candidates[0];
         }
 
         function openMapLightbox(courseId, holeIdx) {
