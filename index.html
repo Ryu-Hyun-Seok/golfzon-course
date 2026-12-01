@@ -664,8 +664,10 @@
             if (raw.startsWith('//')) return 'https:' + raw;
             if (raw.startsWith('http://')) return 'https://' + raw.slice(7);
             if (raw.startsWith('https://')) return raw;
-            if (raw.startsWith('/')) return 'https://spimg.golfzon.com' + raw;
-            return 'https://spimg.golfzon.com/' + raw;
+            const cleanPath = raw.startsWith('/') ? raw : '/' + raw;
+            if (cleanPath.startsWith('/images/')) return 'https://i.gzcdn.net' + cleanPath;
+            if (cleanPath.startsWith('/yardage/')) return 'https://i.gzcdn.net/images/cc' + cleanPath;
+            return 'https://i.gzcdn.net/images/cc' + cleanPath;
         }
 
         function showToast(msg) {
@@ -1576,9 +1578,9 @@
 
             const rawUrl = hole.mapUrl;
             const candidates = [rawUrl];
-            if (rawUrl.includes('spimg.golfzon.com')) {
-                candidates.push(rawUrl.replace('spimg.golfzon.com', 'img.golfzon.com'));
-                candidates.push(rawUrl.replace('spimg.golfzon.com', 'www.golfzon.com'));
+            if (rawUrl.includes('i.gzcdn.net/images/cc/')) {
+                candidates.push(rawUrl.replace('i.gzcdn.net/images/cc/', 'i.gzcdn.net/'));
+                candidates.push(rawUrl.replace('i.gzcdn.net/images/cc/', 'spimg.golfzon.com/'));
             }
             let tryIdx = 0;
 
