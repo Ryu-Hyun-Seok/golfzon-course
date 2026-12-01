@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>골프존 비거리 맞춤 코스 추천기</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Pretendard Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <style>
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background-color: #f4f7f5;
+            color: #0f172a;
+        }
+        /* Custom Golf-Theme Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 9999px;
+            background: #e2e8f0;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 9999px;
+            background: #0f172a;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
+            margin-top: -8px;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            background: #334155;
+        }
+        .course-card {
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .course-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 28px -10px rgba(6, 78, 59, 0.12);
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translate(-50%, 16px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-in {
+            animation: toastIn 0.22s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-100 selection:text-emerald-950">
+
+    <!-- Deep Green Top Header -->
+    <header class="bg-emerald-950 text-white sticky top-0 z-30 shadow-md border-b border-emerald-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-800/90 border border-emerald-700 flex items-center justify-center shadow-inner shrink-0">
+                    <!-- Golf Flag Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+                        <line x1="4" y1="22" x2="4" y2="15"></line>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+                            골프존 비거리 맞춤 코스 추천기
+                        </h1>
+                        <!-- Data Source Status Badge -->
+                        <span id="dbStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-800/90 text-emerald-200 border border-emerald-700/80">
+                            데이터 불러오는 중...
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Action Buttons: JSON Loader + Roulette -->
+            <div class="flex items-center gap-2">
+                <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden">
+                <button id="loadJsonBtn" type="button"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900 hover:bg-emerald-800 text-emerald-100 border border-emerald-700 transition active:scale-95">
+                    <span>📂</span>
+                    <span class="hidden sm:inline">코스 DB(JSON) 불러오기</span>
+                    <span class="sm:hidden">JSON 불러오기</span>
+                </button>
+                <button id="openRouletteBtn" type="button"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-emerald-950 shadow-sm transition active:scale-95 shrink-0">
+                    <span>🎲</span>
+                    <span>랜덤 룰렛</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- Fallback Notice Banner (Hidden when full JSON is loaded) -->
+        <section id="sampleNoticeBanner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm text-amber-900">
+            <div class="flex items-center gap-2">
+                <span class="text-base">💡</span>
+                <span>
+                    현재 <strong>기본 샘플 20개 코스</strong>로 실행 중입니다. 상단의 <strong>[📂 코스 DB(JSON) 불러오기]</strong> 버튼으로 <code>golfzon_courses_detailed.json</code> 또는 <code>golfzon_courses_all.json</code>을 바로 적용할 수 있습니다.
+                </span>
+            </div>
+        </section>
+
+        <!-- 1. Driver Distance & Tee Box Settings Panel -->
+        <section class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm p-5 sm:p-6 space-y-6">
+            <!-- (A) Core Round Setup: Driver Distance, Tee Box, Golfzon Grade -->
+            <div class="bg-slate-50/90 rounded-2xl border border-slate-200/80 p-4 sm:p-5 space-y-5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">
+                        필수 라운드 세팅 · 내 스펙 기준
+                    </span>
+                    <span class="text-[11px] text-slate-400 font-medium">비거리·티·등급 변경 시 전체 코스 즉시 재계산</span>
+                </div>
+
+                <!-- Driver Distance Slider + Numeric Input (Full Horizontal Width) -->
+                <div class="w-full space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label for="driverInput" class="text-xs sm:text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <span>🏌️</span> 내 드라이버 평균 비거리 <span class="text-xs font-medium text-slate-400">(캐리+런)</span>
+                        </label>
+                        <div class="inline-flex items-center gap-1.5 bg-white border border-slate-300 rounded-xl px-3 py-1 shadow-2xs">
+                            <input type="number" id="driverInput" min="100" max="350" step="5" value="200"
+                                class="w-14 bg-transparent text-right text-base sm:text-lg font-black text-slate-900 focus:outline-none">
+                            <span class="text-xs font-extrabold text-slate-700">m</span>
+                        </div>
+                    </div>
+
+                    <input type="range" id="driverSlider" min="120" max="280" step="5" value="200" class="w-full block p-0 m-0">
+
+                    <div class="relative h-4 text-[11px] font-medium text-slate-400 select-none pt-0.5">
+                        <span class="absolute left-0 -translate-x-0">120m</span>
+                        <span class="absolute left-[25%] -translate-x-1/2">160m</span>
+                        <span class="absolute left-1/2 -translate-x-1/2">200m</span>
+                        <span class="absolute left-[75%] -translate-x-1/2">240m</span>
+                        <span class="absolute right-0 translate-x-0">280m+</span>
+                    </div>
+                </div>
+
+                <!-- Tee Box & Golfzon Grade Selectors -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+                    <div class="space-y-2 text-center">
+                        <div class="flex items-center justify-center">
+                            <span class="text-xs font-extrabold text-slate-800">🚩 티 박스 선택</span>
+                        </div>
+                        <div id="teeSelector" class="grid grid-cols-5 gap-1.5">
+                            <button type="button" data-tee="lady" class="tee-btn px-2 py-2 rounded-xl border text-center transition cursor-pointer">
+                                <div class="text-xs font-extrabold">레드티</div>
+                            </button>
+                            <button type="button" data-tee="senior" class="tee-btn px-2 py-2 rounded-xl border text-center transition cursor-pointer">
+                                <div class="text-xs font-extrabold">옐로우티</div>
+                            </button>
+                            <button type="button" data-tee="front" class="tee-btn px-2 py-2 rounded-xl border text-center transition cursor-pointer">
+                                <div class="text-xs font-extrabold">화이트티</div>
+                            </button>
+                            <button type="button" data-tee="champ" class="tee-btn px-2 py-2 rounded-xl border text-center transition cursor-pointer">
+                                <div class="text-xs font-extrabold">블루티</div>
+                            </button>
+                            <button type="button" data-tee="back" class="tee-btn px-2 py-2 rounded-xl border text-center transition cursor-pointer">
+                                <div class="text-xs font-extrabold">블랙티</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 text-center">
+                        <div class="flex items-center justify-center">
+                            <span class="text-xs font-extrabold text-slate-800">🏅 내 골프존 실력 등급</span>
+                        </div>
+                        <div id="gradeSelector" class="grid grid-cols-5 gap-1.5">
+                            <button type="button" data-grade="SP" class="grade-btn px-2 py-2 rounded-xl border text-center transition cursor-pointer">
+                                <div class="text-xs font-extrabold">참새</div>
+                            </button>
+                            <button type="button" data-grade="MA" class="grade-btn px-2 py-2 rounded-xl border text-center transition cursor-pointer">
+                                <div class="text-xs font-extrabold">까치</div>
+                            </button>
+                            <button type="button" data-grade="CR" class="grade-btn px-2 py-2 rounded-xl border text-center transition cursor-pointer">
+                                <div class="text-xs font-extrabold">학</div>
+                            </button>
+                            <button type="button" data-grade="FA" class="grade-btn px-2 py-2 rounded-xl border text-center transition cursor-pointer">
+                                <div class="text-xs font-extrabold">매</div>
+                            </button>
+                            <button type="button" data-grade="EA" class="grade-btn px-2 py-2 rounded-xl border text-center transition cursor-pointer">
+                                <div class="text-xs font-extrabold">독수리</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Divider between Core Setup and Purpose/Accolade Recommendations -->
+            <div class="relative py-1">
+                <div class="absolute inset-0 flex items-center" aria-hidden="true">
+                    <div class="w-full border-t-2 border-dashed border-slate-200/90"></div>
+                </div>
+                <div class="relative flex justify-start">
+                    <span class="bg-white pr-3 text-[11px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        추가 큐레이션 · 코스 추천 필터
+                    </span>
+                </div>
+            </div>
+
+            <!-- 2. Course Recommendations -->
+            <div class="bg-slate-50/70 rounded-2xl border border-slate-200/80 p-4 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+                        <span>🏆</span> 코스 추천
+                    </h2>
+                    <button id="clearPurposeBtn" type="button" class="hidden text-xs font-bold text-slate-500 hover:text-emerald-800 underline">
+                        난이도/태그 해제
+                    </button>
+                </div>
+                <div id="purposeRecommendBar" class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    <!-- Rendered via JS -->
+                </div>
+                <!-- Official Accolade / Tour / Architect Tag Filter Chips -->
+                <div id="accoladeTagBar" class="flex flex-wrap items-center gap-1.5 pt-1">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Filter Bar (3-Tier Tabs with Descriptions, Region, Search, Hide Played, Sort) -->
+        <section class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm p-4 space-y-3.5">
+            <!-- 3-Tier Filter Tabs & Elevation Toggle -->
+            <div class="space-y-2.5 pb-3 border-b border-slate-100">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <span>🎯</span> 18홀 레귤러 온(GIR) 난이도 필터
+                        </span>
+                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-emerald-50/60 transition select-none" title="오르막 +100% · 내리막 -80% 보정">
+                            <input type="checkbox" id="useElevationToggle" checked class="w-3.5 h-3.5 rounded accent-emerald-700 cursor-pointer">
+                            <span class="text-[11px] sm:text-xs font-bold text-slate-700">⛰️ 고저차 체감 반영</span>
+                            <span class="hidden sm:inline text-[10px] font-medium text-slate-400">(오르막+100% · 내리막-80%)</span>
+                        </label>
+                    </div>
+                    <span id="currentSettingBadge" class="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                        드라이버 200m · 화이트티 기준
+                    </span>
+                </div>
+                <div id="tierFilterTabs" class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Region Dropdown -->
+                    <select id="regionFilter"
+                        class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+                        <option value="all">지역: 전체</option>
+                        <option value="수도권">수도권</option>
+                        <option value="강원도">강원도</option>
+                        <option value="충청도">충청도</option>
+                        <option value="전라도">전라도</option>
+                        <option value="경상도">경상도</option>
+                        <option value="제주도">제주도</option>
+                        <option value="가상CC">가상CC</option>
+                        <option value="해외">해외 (일본·미국·유럽 등)</option>
+                    </select>
+
+                    <!-- Course Name / Architect Search -->
+                    <div class="relative flex-1 min-w-[180px] sm:flex-initial">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="text" id="searchInput" placeholder="코스명·설계가 검색..."
+                            class="w-full sm:w-52 pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-700">
+                    </div>
+
+                    <!-- Hide Played Courses Checkbox -->
+                    <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-emerald-50/60 transition select-none">
+                        <input type="checkbox" id="hidePlayedToggle" class="w-4 h-4 rounded accent-emerald-700 cursor-pointer">
+                        <span class="text-xs sm:text-sm font-semibold text-slate-700">이미 친 코스 숨기기</span>
+                        <span id="playedBadgeCount" class="text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800">0</span>
+                    </label>
+                </div>
+
+                <!-- Right Group: Count + Sort -->
+                <div class="flex items-center justify-between lg:justify-end gap-2.5 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                    <span class="text-xs sm:text-sm font-semibold text-slate-600 shrink-0">
+                        검색 결과 <strong id="resultCount" class="text-emerald-800 text-base">0</strong>개
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <select id="sortSelect"
+                            class="px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+                            <option value="gir">레귤러 온(GIR)</option>
+                            <option value="gradeHit">내 등급 평균 타수</option>
+                            <option value="courseDiff">코스 난이도</option>
+                            <option value="name">이름</option>
+                        </select>
+                        <button id="sortOrderBtn" type="button" title="정렬 방향 전환"
+                            class="inline-flex items-center gap-1 px-3 py-2 text-xs sm:text-sm bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 rounded-xl font-bold text-slate-700 transition active:scale-95 shrink-0 cursor-pointer">
+                            <span id="sortOrderIcon">↓</span>
+                            <span id="sortOrderLabel">내림차순</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Course Cards Grid -->
+        <section id="courseGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <!-- Dynamically rendered course cards -->
+        </section>
+
+        <!-- Show More Pagination Button -->
+        <div id="showMoreContainer" class="hidden text-center pt-2">
+            <button id="showMoreBtn" type="button"
+                class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-200 shadow-sm transition active:scale-95">
+                <span id="showMoreText">더 보기</span>
+            </button>
+        </div>
+
+        <!-- Empty State -->
+        <section id="emptyState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-3">
+            <div class="text-4xl">⛳</div>
+            <h3 class="text-base font-bold text-slate-800">조건에 맞는 코스가 없습니다</h3>
+            <p class="text-sm text-slate-500">비거리, 티 박스 또는 지역·검색 필터를 변경해 보세요.</p>
+            <button id="resetFiltersBtn" type="button"
+                class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-800 text-white hover:bg-emerald-900 transition">
+                모든 필터 초기화
+            </button>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-12 border-t border-emerald-900/10 bg-white py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <p>
+                ※ <code>golfzon_courses_detailed.json</code> 로드 시 18홀 전체(Par 3·4·5)의 실측 티별 거리와 고저차를 드라이버 비거리 기준표와 홀 단위로 대조해 정밀 분석합니다.
+            </p>
+            <button id="clearPlayedBtn" type="button" class="shrink-0 text-slate-400 hover:text-rose-600 underline transition">
+                플레이 완료 기록 초기화
+            </button>
+        </div>
+    </footer>
+
+    <!-- 18-Hole Detail Modal -->
+    <div id="holeDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] shadow-2xl border border-emerald-900/15 overflow-hidden flex flex-col">
+            <div class="bg-emerald-950 px-5 py-4 flex items-center justify-between text-white shrink-0">
+                <div>
+                    <h3 id="holeModalTitle" class="font-extrabold text-base sm:text-lg leading-tight">코스 18홀 상세</h3>
+                    <p id="holeModalSubtitle" class="text-xs text-emerald-200/80 mt-0.5"></p>
+                </div>
+                <button id="closeHoleModalBtn" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition" aria-label="닫기">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div id="holeModalSummary" class="px-5 py-3 bg-slate-50 border-b border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2 shrink-0"></div>
+            <div id="holeModalBody" class="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <!-- Rendered via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Hole Map Image Lightbox Modal -->
+    <div id="mapLightboxModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] shadow-2xl border border-emerald-900/20 overflow-hidden flex flex-col">
+            <div class="bg-emerald-950 px-4 py-3 flex items-center justify-between gap-2 text-white shrink-0">
+                <span id="lightboxTitle" class="font-bold text-sm truncate">홀 미니맵</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="prevHoleBtn" type="button"
+                        class="px-2.5 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-bold transition">
+                        ◀ 이전 홀
+                    </button>
+                    <button id="nextHoleBtn" type="button"
+                        class="px-2.5 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-bold transition">
+                        다음 홀 ▶
+                    </button>
+                    <button id="closeLightboxBtn" type="button" class="p-1 rounded-lg hover:bg-white/15 transition ml-1" aria-label="닫기">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="p-4 sm:p-5 bg-slate-50 overflow-y-auto space-y-3.5">
+                <div class="flex flex-col items-center gap-2">
+                    <img id="lightboxImg" src="" alt="홀 미니맵 확대" referrerpolicy="no-referrer"
+                        class="max-h-[58vh] w-auto object-contain rounded-xl shadow-sm bg-white p-2 border border-slate-200">
+                    <p id="lightboxMeta" class="text-xs font-bold text-slate-600 text-center"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Random Roulette Recommendation Modal -->
+    <div id="rouletteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-emerald-900/15 overflow-hidden text-center">
+            <div class="bg-emerald-950 px-6 py-4 flex items-center justify-between text-white">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <span>🎲</span> 오늘의 코스 랜덤 룰렛
+                </h3>
+                <button id="closeRouletteBtn" type="button" class="p-1 rounded-lg hover:bg-white/15 transition" aria-label="닫기">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <p class="text-xs sm:text-sm text-slate-500">
+                    현재 필터 조건에 맞는 <strong id="roulettePoolCount" class="text-emerald-800">0</strong>개 코스 중 1곳을 추첨합니다.
+                </p>
+
+                <!-- Slot Display Box -->
+                <div class="bg-emerald-50/60 border-2 border-emerald-200 rounded-2xl p-6 min-h-[175px] flex flex-col items-center justify-center space-y-2.5">
+                    <span id="rouletteBadge" class="hidden px-3 py-1 rounded-full text-xs font-bold border"></span>
+                    <div id="rouletteCourseName" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight break-keep">
+                        버튼을 눌러 추첨하세요!
+                    </div>
+                    <div id="rouletteCourseMeta" class="text-xs font-semibold text-slate-600"></div>
+                    <div id="rouletteCourseClub" class="text-xs font-bold text-emerald-800"></div>
+                </div>
+
+                <button id="spinRouletteBtn" type="button"
+                    class="w-full py-3.5 rounded-xl text-sm font-extrabold bg-emerald-800 hover:bg-emerald-900 text-white shadow-sm transition active:scale-95">
+                    🎲 룰렛 돌리기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification (Replaces alert) -->
+    <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] hidden pointer-events-none">
+        <div id="toastMessage" class="px-4 py-2.5 rounded-xl bg-slate-900/95 text-white text-xs sm:text-sm font-bold shadow-lg border border-white/10 whitespace-nowrap"></div>
+    </div>
+
+    <script>
+        /**
+         * =====================================================================
+         * 1. SAMPLE FALLBACK DATA & CORE CONSTANTS
+         * =====================================================================
+         */
+        const SAMPLE_COURSES = [
+            { id: '100000975', name: '비에이비스타 CC - 보나/호박', region: '수도권', totalDistance: 5042, par: 72, holes: 18, courseDiff: 4, greenDiff: 6, gradeAvg: { EA: 68, FA: 74, CR: 81, MA: 90, SP: 100 } },
+            { id: '100000916', name: '서원힐스 CC - SOUTH/EAST', region: '수도권', totalDistance: 6249, par: 72, holes: 18, courseDiff: 3, greenDiff: 5, gradeAvg: { EA: 69, FA: 75, CR: 82, MA: 91, SP: 101 } },
+            { id: '102637824', name: '휘닉스 CC', region: '강원도', totalDistance: 6357, par: 72, holes: 18, courseDiff: 5, greenDiff: 5, gradeAvg: { EA: 70, FA: 76, CR: 83, MA: 92, SP: 102 } },
+            { id: '100000251', name: '자유 CC', region: '수도권', totalDistance: 6393, par: 72, holes: 18, courseDiff: 4, greenDiff: 5, gradeAvg: { EA: 69, FA: 75, CR: 82, MA: 91, SP: 101 } },
+            { id: '100000749', name: '해비치 제주 - SKY/PALM', region: '제주도', totalDistance: 6438, par: 72, holes: 18, courseDiff: 6, greenDiff: 5, gradeAvg: { EA: 70, FA: 77, CR: 84, MA: 93, SP: 103 } },
+            { id: '102293764', name: '골프존카운티 구미', region: '경상도', totalDistance: 4969, par: 71, holes: 18, courseDiff: 2, greenDiff: 4, gradeAvg: { EA: 66, FA: 72, CR: 78, MA: 87, SP: 96 } },
+            { id: '100000682', name: '양산 동원로얄 CC', region: '경상도', totalDistance: 5898, par: 72, holes: 18, courseDiff: 2, greenDiff: 6, gradeAvg: { EA: 67, FA: 73, CR: 80, MA: 88, SP: 98 } },
+            { id: '100001053', name: '용원 GC - 백구/백로', region: '경상도', totalDistance: 6071, par: 72, holes: 18, courseDiff: 3, greenDiff: 4, gradeAvg: { EA: 68, FA: 74, CR: 81, MA: 89, SP: 99 } },
+            { id: '100000336', name: '라베 CC', region: '가상CC', totalDistance: 5656, par: 72, holes: 18, courseDiff: 2, greenDiff: 7, gradeAvg: { EA: 66, FA: 72, CR: 79, MA: 88, SP: 98 } },
+            { id: '102556928', name: '세인트 앤드류스 - 올드 코스', region: '유럽', totalDistance: 6415, par: 72, holes: 18, courseDiff: 6, greenDiff: 8, gradeAvg: { EA: 70, FA: 77, CR: 84, MA: 93, SP: 103 } },
+            { id: '102818049', name: '페블비치 GL', region: '미국', totalDistance: 6238, par: 72, holes: 18, courseDiff: 10, greenDiff: 5, gradeAvg: { EA: 72, FA: 79, CR: 86, MA: 96, SP: 107 } },
+            { id: '100000971', name: '아놀드 파머 베이힐 GC', region: '미국', totalDistance: 6743, par: 72, holes: 18, courseDiff: 9, greenDiff: 3, gradeAvg: { EA: 71, FA: 78, CR: 85, MA: 95, SP: 106 } },
+            { id: '100004009', name: '퀘일 할로우 클럽(Quail Hollow)', region: '미국', totalDistance: 6967, par: 71, holes: 18, courseDiff: 8, greenDiff: 5, gradeAvg: { EA: 71, FA: 78, CR: 86, MA: 95, SP: 106 } },
+            { id: '100000348', name: '베스페이지-블랙코스', region: '미국', totalDistance: 6885, par: 71, holes: 18, courseDiff: 8, greenDiff: 2, gradeAvg: { EA: 71, FA: 78, CR: 85, MA: 94, SP: 105 } },
+            { id: '102424840', name: '키아와 아일랜드 - 오션', region: '미국', totalDistance: 6699, par: 72, holes: 18, courseDiff: 7, greenDiff: 3, gradeAvg: { EA: 70, FA: 77, CR: 84, MA: 94, SP: 104 } },
+            { id: '100000837', name: '핀크스 GC - EAST/WEST', region: '제주도', totalDistance: 6577, par: 72, holes: 18, courseDiff: 8, greenDiff: 5, gradeAvg: { EA: 71, FA: 78, CR: 85, MA: 94, SP: 104 } },
+            { id: '100000697', name: '가평 베네스트 GC - BIRCH/MAPLE', region: '수도권', totalDistance: 6357, par: 72, holes: 18, courseDiff: 8, greenDiff: 7, gradeAvg: { EA: 71, FA: 78, CR: 85, MA: 94, SP: 105 } },
+            { id: '102621448', name: '남촌 CC', region: '수도권', totalDistance: 6358, par: 72, holes: 18, courseDiff: 6, greenDiff: 6, gradeAvg: { EA: 70, FA: 76, CR: 83, MA: 92, SP: 102 } },
+            { id: '100000027', name: '베어크리크 GC-크리크코스', region: '수도권', totalDistance: 6522, par: 72, holes: 18, courseDiff: 6, greenDiff: 8, gradeAvg: { EA: 71, FA: 78, CR: 85, MA: 94, SP: 104 } },
+            { id: '100000673', name: '마스터즈클럽 L PRO', region: '가상CC', totalDistance: 7629, par: 72, holes: 18, courseDiff: 10, greenDiff: 10, gradeAvg: { EA: 75, FA: 83, CR: 91, MA: 102, SP: 115 } }
+        ];
+
+        const GOLFZON_GRADES = [
+            { code: 'SP', name: '참새',   icon: '🐤', activeClass: 'bg-purple-800 text-white border-purple-800 shadow-sm ring-2 ring-purple-500/40' },
+            { code: 'MA', name: '까치',   icon: '🐦', activeClass: 'bg-green-800 text-white border-green-800 shadow-sm ring-2 ring-green-600/40' },
+            { code: 'CR', name: '학',     icon: '🦢', activeClass: 'bg-blue-600 text-white border-blue-600 shadow-sm ring-2 ring-blue-500/40' },
+            { code: 'FA', name: '매',     icon: '🦅', activeClass: 'bg-red-700 text-white border-red-700 shadow-sm ring-2 ring-red-500/40' },
+            { code: 'EA', name: '독수리', icon: '🦅', activeClass: 'bg-neutral-900 text-white border-neutral-900 shadow-sm ring-2 ring-neutral-700/40' }
+        ];
+        const GOLFZON_GRADE_MAP = Object.fromEntries(GOLFZON_GRADES.map(g => [g.code, g]));
+
+        const TEE_OPTIONS = {
+            lady:   { key: 'lady',   label: '레드티',   idx: 5, hIdx: 10, factor: 0.78, activeClass: 'bg-rose-600 text-white border-rose-600 shadow-sm ring-2 ring-rose-500/40' },
+            senior: { key: 'senior', label: '옐로우티', idx: 4, hIdx: 9,  factor: 0.85, activeClass: 'bg-amber-400 text-slate-950 border-amber-500 shadow-sm ring-2 ring-amber-400/50' },
+            front:  { key: 'front',  label: '화이트티', idx: 1, hIdx: 6,  factor: 0.91, activeClass: 'bg-white text-slate-900 border-slate-800 shadow-sm ring-2 ring-slate-400/40' },
+            champ:  { key: 'champ',  label: '블루티',   idx: 2, hIdx: 7,  factor: 0.96, activeClass: 'bg-blue-600 text-white border-blue-600 shadow-sm ring-2 ring-blue-500/40' },
+            back:   { key: 'back',   label: '블랙티',   idx: 3, hIdx: 8,  factor: 1.00, activeClass: 'bg-slate-900 text-white border-slate-900 shadow-sm ring-2 ring-slate-700/40' }
+        };
+
+        const GIR_ANCHORS = [
+            { dist: 120, p3: [95, 115],  p4: [220, 250], p5: [330, 370] },
+            { dist: 160, p3: [120, 145], p4: [275, 310], p5: [410, 460] },
+            { dist: 200, p3: [145, 170], p4: [325, 365], p5: [475, 530] },
+            { dist: 240, p3: [165, 195], p4: [370, 415], p5: [530, 585] },
+            { dist: 280, p3: [185, 215], p4: [410, 455], p5: [575, 635] }
+        ];
+
+        const DOMESTIC_REGIONS = new Set(['수도권', '강원도', '충청도', '전라도', '경상도', '제주도', '가상CC']);
+
+        const STORAGE_KEY_PLAYED = 'golfzon_played_courses_v2';
+        const MAP_CDN_CANDIDATES = [
+            'https://i.gzcdn.net/images/cc',
+            'https://i.gzcdn.net',
+            'https://uf.gzcdn.net/images/cc',
+            'https://uf.gzcdn.net'
+        ];
+        let activeMapCdnBase = MAP_CDN_CANDIDATES[0];
+        const PAGE_SIZE = 24;
+
+        function buildMapUrl(rawPath, base = activeMapCdnBase) {
+            const p = String(rawPath || '').trim();
+            if (!p) return '';
+            if (p.startsWith('http://') || p.startsWith('https://')) return p;
+            const norm = p.startsWith('/') ? p : '/' + p;
+            if (norm.startsWith('/images/cc/') && base.endsWith('/images/cc')) {
+                return base.slice(0, -'/images/cc'.length) + norm;
+            }
+            return base + norm;
+        }
+
+        function handleMapImgError(imgEl) {
+            const rawPath = imgEl.dataset.rawMapPath || '';
+            if (!rawPath || rawPath.startsWith('http')) return;
+            const tried = Number(imgEl.dataset.cdnIdx || 0) + 1;
+            if (tried < MAP_CDN_CANDIDATES.length) {
+                imgEl.dataset.cdnIdx = String(tried);
+                imgEl.src = buildMapUrl(rawPath, MAP_CDN_CANDIDATES[tried]);
+            }
+        }
+
+        function handleMapImgLoad(imgEl) {
+            const idx = Number(imgEl.dataset.cdnIdx || 0);
+            if (MAP_CDN_CANDIDATES[idx]) {
+                activeMapCdnBase = MAP_CDN_CANDIDATES[idx];
+            }
+        }
+
+        function getCourseImageCandidates(course) {
+            const rawImg = String(
+                course.image || course.imageUrl || course.logoUrl || course.ccImage || course.imgUrl || course.thumbnailUrl || course.thumbUrl || ''
+            ).trim();
+            const candidates = [];
+            const pushUnique = (u) => {
+                if (u && !candidates.includes(u)) candidates.push(u);
+            };
+
+            if (rawImg) {
+                if (rawImg.startsWith('http://') || rawImg.startsWith('https://')) {
+                    pushUnique(rawImg.replace(/^http:\/\//i, 'https://'));
+                } else {
+                    MAP_CDN_CANDIDATES.forEach(base => pushUnique(buildMapUrl(rawImg, base)));
+                }
+            }
+
+            const cid = String(course.id || '').trim();
+            if (cid) {
+                const bases = [
+                    'https://i.gzcdn.net/images/cc',
+                    'https://uf.gzcdn.net/images/cc'
+                ];
+                bases.forEach(b => {
+                    pushUnique(`${b}/logo/${cid}.png`);
+                    pushUnique(`${b}/logo/${cid}.jpg`);
+                    pushUnique(`${b}/${cid}/logo.png`);
+                    pushUnique(`${b}/${cid}/logo.jpg`);
+                    pushUnique(`${b}/ci/${cid}.png`);
+                    pushUnique(`${b}/ci/${cid}.jpg`);
+                });
+            }
+            return candidates;
+        }
+
+        function handleCourseImgError(imgEl) {
+            let list = [];
+            try {
+                list = JSON.parse(imgEl.dataset.imgCandidates || '[]');
+            } catch (_) {
+                list = [];
+            }
+            const nextIdx = Number(imgEl.dataset.imgIdx || 0) + 1;
+            if (nextIdx < list.length) {
+                imgEl.dataset.imgIdx = String(nextIdx);
+                imgEl.src = list[nextIdx];
+            } else {
+                imgEl.classList.add('hidden');
+                const fallback = imgEl.nextElementSibling;
+                if (fallback) fallback.classList.remove('hidden');
+            }
+        }
+
+        function renderCourseThumbnail(course, sizeClass = 'w-16 h-16') {
+            const candidates = getCourseImageCandidates(course);
+            const initials = String(course.name || 'CC').replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, 2) || 'CC';
+            const fallbackHtml = `<div class="${candidates.length > 0 ? 'hidden' : ''} w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-emerald-50 to-slate-100 text-emerald-900 select-none">
+                <span class="text-sm font-black tracking-tight leading-none">${escapeHtml(initials)}</span>
+                <span class="text-[9px] font-bold text-emerald-700/70 mt-1">GOLF</span>
+            </div>`;
+
+            if (candidates.length === 0) {
+                return `<div class="${sizeClass} rounded-xl border border-slate-200 bg-white overflow-hidden shrink-0 shadow-2xs">${fallbackHtml}</div>`;
+            }
+
+            return `<div class="${sizeClass} rounded-xl border border-slate-200 bg-white overflow-hidden shrink-0 shadow-2xs flex items-center justify-center p-1">
+                <img src="${escapeHtml(candidates[0])}"
+                    data-img-candidates="${escapeHtml(JSON.stringify(candidates))}"
+                    data-img-idx="0"
+                    onerror="handleCourseImgError(this)"
+                    alt="${escapeHtml(course.name)} 로고"
+                    loading="lazy"
+                    referrerpolicy="no-referrer"
+                    class="w-full h-full object-contain">
+                ${fallbackHtml}
+            </div>`;
+        }
+
+        const BASE_TOUR_TAGS = [
+            '메이저', 'PGA', 'LPGA', 'DP월드투어', 'JGTO', 'JLPGA', 'KPGA', 'KLPGA',
+            '세계 100대', '대한민국 베스트'
+        ];
+        const ARCHITECT_FILTER_TAGS = [
+            '세계적인 거장 설계', '해외 유명 설계가', '국내 유명 설계가'
+        ];
+
+        const TIER_CONFIG = {
+            easy: {
+                icon: '🟢',
+                label: '쉬움 (공략 유리)',
+                shortLabel: '쉬움',
+                desc: 'GIR 가능 85%↑ · 쉬움 10홀 이상',
+                badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                cardActive: 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-500/25 shadow-sm'
+            },
+            fit: {
+                icon: '🔵',
+                label: '적정 (밸런스)',
+                shortLabel: '적정',
+                desc: 'GIR 가능 60% 이상 · 표준 공략',
+                badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
+                cardActive: 'bg-blue-50 border-blue-500 ring-2 ring-blue-500/25 shadow-sm'
+            },
+            hard: {
+                icon: '🟠',
+                label: '도전 (장타·정교함)',
+                shortLabel: '도전',
+                desc: 'GIR 가능 60% 미만 · 긴 전장',
+                badgeClass: 'bg-orange-100 text-orange-800 border-orange-200',
+                cardActive: 'bg-orange-50 border-orange-500 ring-2 ring-orange-500/25 shadow-sm'
+            }
+        };
+
+        const DIFF_LEVELS = [
+            { id: 'easy', label: '쉬움', min: 1, max: 3 },
+            { id: 'mid',  label: '중간', min: 4, max: 6 },
+            { id: 'hard', label: '어려움', min: 7, max: 10 }
+        ];
+
+        const COURSE_ACCOLADES = [
+            { matchers: ['세인트앤드류스-올드', '세인트앤드류스올드'], tags: ['메이저', '세계 100대'], architect: '올드 톰 모리스', architectType: 'foreign', isWorldMaster: true, note: '디 오픈(The Open) 최다 개최 · 세계 100대 최상위권' },
+            { matchers: ['세인트앤드류스'], tags: [], architect: '올드 톰 모리스', architectType: 'foreign', isWorldMaster: true, note: '골프의 성지 세인트 앤드류스 링크스' },
+            { matchers: ['페블비치'], tags: ['PGA', '메이저', '세계 100대'], architect: '잭 네빌 & 더글라스 그랜트', architectType: 'foreign', note: 'US 오픈 다수 개최 · AT&T 페블비치 프로암 · 세계 100대' },
+            { matchers: ['라힌치'], tags: ['DP월드투어', '세계 100대'], architect: '올드 톰 모리스 & 알리스터 매켄지', architectType: 'foreign', isWorldMaster: true, note: '아일랜드 대표 링크스 명문 · 아이리시 오픈 개최 · 세계 100대' },
+            { matchers: ['레이크머세드'], tags: ['LPGA'], architect: '알리스터 매켄지', architectType: 'foreign', isWorldMaster: true, note: '알리스터 매켄지 리디자인 · LPGA 투어 개최 이력' },
+            { matchers: ['로얄포트러시'], tags: ['메이저', '세계 100대'], architect: '해리 콜트', architectType: 'foreign', isWorldMaster: true, note: '디 오픈(The Open) 개최지 · 세계 100대' },
+            { matchers: ['스토크파크'], tags: [], architect: '해리 콜트', architectType: 'foreign', isWorldMaster: true, note: '해리 콜트 설계 · 영국 전통 파크랜드 명문' },
+            { matchers: ['로얄에버딘'], tags: ['DP월드투어', '세계 100대'], architect: '제임스 브레이드', architectType: 'foreign', isWorldMaster: true, note: '스코티시 오픈 개최 · 세계 100대 링크스' },
+            { matchers: ['턴베리'], tags: ['메이저', '세계 100대'], architect: '마틴 에버트 (원설계 윌리 퍼니)', architectType: 'foreign', note: '디 오픈(The Open) 개최지 · 세계 100대' },
+            { matchers: ['프린스골프클럽'], tags: ['메이저'], architect: '찰스 허칭스', architectType: 'foreign', note: '1932년 디 오픈(The Open) 개최지' },
+            { matchers: ['베스페이지'], tags: ['PGA', '메이저', '세계 100대'], architect: 'A.W. 틸링해스트', architectType: 'foreign', isWorldMaster: true, note: 'US 오픈·PGA 챔피언십 개최 · 세계 100대' },
+            { matchers: ['프레리듄스'], tags: ['세계 100대'], architect: '페리 맥스웰', architectType: 'foreign', isWorldMaster: true, note: '미국·세계 100대 코스 선정 링크스 스타일 명문' },
+            { matchers: ['발데라마'], tags: ['DP월드투어', '세계 100대'], architect: '로버트 트렌트 존스 Sr.', architectType: 'foreign', isWorldMaster: true, note: '유럽 대표 토너먼트 명문 · 라이더컵 및 안달루시아 마스터스 개최' },
+            { matchers: ['키아와아일랜드'], tags: ['PGA', '메이저', '세계 100대'], architect: '피트 다이', architectType: 'foreign', isWorldMaster: true, note: '피트 다이 설계 · PGA 챔피언십·라이더컵 개최 · 세계 100대' },
+            { matchers: ['하버타운'], tags: ['PGA'], architect: '피트 다이', architectType: 'foreign', isWorldMaster: true, note: '피트 다이 설계 · PGA 투어 RBC 헤리티지 개최지' },
+            { matchers: ['베드민스터'], tags: ['LPGA', '메이저'], architect: '톰 파지오', architectType: 'foreign', isWorldMaster: true, note: '톰 파지오 설계 · US 여자오픈 개최 이력' },
+            { matchers: ['퀘일할로우'], tags: ['PGA', '메이저'], architect: '조지 콥 (톰 파지오 리디자인)', architectType: 'foreign', isWorldMaster: true, note: 'PGA 투어 트루이스트 챔피언십 · PGA 챔피언십 개최' },
+            { matchers: ['PGA내셔널'], tags: ['PGA'], architect: '톰 파지오 & 잭 니클라우스', architectType: 'foreign', isWorldMaster: true, note: 'PGA 투어 개최지 · 베어 트랩으로 유명한 토너먼트 코스' },
+            { matchers: ['콜츠넥'], tags: [], architect: '제리 페이트 & 톰 파지오 II', architectType: 'foreign', note: '미국 뉴저지 토너먼트 스타일 코스' },
+            { matchers: ['아놀드파머베이힐'], tags: ['PGA'], architect: '딕 윌슨 & 아놀드 파머', architectType: 'foreign', note: 'PGA 투어 아놀드 파머 인비테이셔널 개최지' },
+            { matchers: ['콕힐'], tags: ['PGA'], architect: '딕 윌슨', architectType: 'foreign', note: 'BMW 챔피언십·웨스턴 오픈 개최 이력' },
+            { matchers: ['에비앙'], tags: ['LPGA', '메이저'], architect: '카벨 로빈슨', architectType: 'foreign', note: 'LPGA 메이저 아문디 에비앙 챔피언십 개최지' },
+            { matchers: ['나라시노'], tags: ['PGA'], architect: '후지타 킨야', architectType: 'foreign', note: 'PGA 투어 조조 챔피언십 개최지' },
+            { matchers: ['타이헤이요클럽-고텐바', '타이헤이요클럽고텐바'], tags: ['JGTO'], architect: '카토 슌스케 (마츠야마 히데키 감수)', architectType: 'foreign', note: 'JGTO 미쓰이 스미토모 비자 타이헤이요 마스터스 개최지' },
+            { matchers: ['소부CC', '소부cc'], tags: ['JGTO'], architect: '이노우에 세이이치', architectType: 'foreign', note: '일본 PGA 챔피언십 · ACN 챔피언십 개최지' },
+            { matchers: ['다이하코네'], tags: ['JLPGA'], architect: '오타니 코묘', architectType: 'foreign', note: 'JLPGA CAT 레이디스 매년 개최' },
+            { matchers: ['요넥스CC', '요넥스cc'], tags: ['JLPGA'], architect: '카와다 타이조', architectType: 'foreign', note: 'JLPGA 요넥스 레이디스 오픈 매년 개최' },
+            { matchers: ['더클래식GC', '더클래식gc'], tags: ['JLPGA'], architect: '스즈키 마사오', architectType: 'foreign', note: '일본여자오픈 · JLPGA 챔피언십 개최지' },
+            { matchers: ['홍콩GC', '홍콩gc'], tags: ['DP월드투어'], architect: '에덴 & 로버트 트렌트 존스 Jr.', architectType: 'foreign', note: '홍콩 오픈 개최 · 아시아 대표 전통 명문' },
+            { matchers: ['블루캐니언-캐니언', '블루캐니언캐니언'], tags: ['DP월드투어'], architect: '카토 요시카즈', architectType: 'foreign', note: '조니워커 클래식 개최 · 태국 푸켓 명문' },
+            { matchers: ['알파인GC방콕', '알파인방콕'], tags: ['DP월드투어'], architect: '론 갈', architectType: 'foreign', note: '조니워커 클래식 개최 · 태국 대표 명문' },
+            { matchers: ['카팔루아', '플랜테이션'], tags: ['PGA'], architect: '빌 쿠어 & 벤 크렌쇼', architectType: 'foreign', isWorldMaster: true, note: '빌 쿠어 & 벤 크렌쇼 설계 · PGA 투어 더 센트리 개최지' },
+            { matchers: ['킹스반스'], tags: ['DP월드투어', '세계 100대'], architect: '카일 필립스', architectType: 'foreign', isWorldMaster: true, note: '카일 필립스 설계 · 알프레드 던힐 링크스 챔피언십 개최' },
+            { matchers: ['잭니클라우스'], tags: ['DP월드투어', 'KPGA', '대한민국 베스트'], architect: '잭 니클라우스', architectType: 'foreign', isWorldMaster: true, note: '잭 니클라우스 설계 · 프레지던츠컵·제네시스 챔피언십 개최' },
+            { matchers: ['휘슬링락'], tags: ['대한민국 베스트'], architect: '테드 로빈슨 Jr.', architectType: 'foreign', note: '국내 대표 프라이빗 명문' },
+            { matchers: ['사우스케이프'], tags: ['대한민국 베스트'], architect: '카일 필립스', architectType: 'foreign', isWorldMaster: true, note: '카일 필립스 설계 · 남해 오션뷰 대표 명문' },
+            { matchers: ['핀크스'], tags: ['DP월드투어', 'KPGA', '세계 100대', '대한민국 베스트'], architect: '테오도르 로빈슨', architectType: 'foreign', note: 'SK텔레콤 오픈·발렌타인 챔피언십 개최 · 한국 최초 세계 100대 선정 이력' },
+            { matchers: ['가평베네스트'], tags: ['KPGA', '대한민국 베스트'], architect: '잭 니클라우스', architectType: 'foreign', isWorldMaster: true, note: '잭 니클라우스 설계 · 국내 대표 명문' },
+            { matchers: ['휘닉스CC', '휘닉스cc'], tags: ['대한민국 베스트'], architect: '잭 니클라우스', architectType: 'foreign', isWorldMaster: true, note: '잭 니클라우스 설계 · 강원 평창 대표 명문' },
+            { matchers: ['사우스스프링스'], tags: ['KLPGA', '대한민국 베스트'], architect: '짐 파지오', architectType: 'foreign', note: 'KLPGA E1 채리티 오픈 개최 · 대한민국 베스트 선정' },
+            { matchers: ['마우나오션'], tags: ['LPGA', 'KLPGA'], architect: '김명길', architectType: 'domestic', note: 'LPGA 하나은행·코오롱 챔피언십 및 KLPGA 개최' },
+            { matchers: ['서원힐스'], tags: ['LPGA', 'KLPGA', '대한민국 베스트'], architect: '데이비드 데일', architectType: 'foreign', note: 'LPGA BMW 레이디스 챔피언십 · KLPGA 개최지' },
+            { matchers: ['남촌CC', '남촌cc'], tags: ['KPGA', '대한민국 베스트'], architect: '장정원', architectType: 'domestic', note: '장정원 설계 · 국내 대표 명문 회원제' },
+            { matchers: ['베어크리크GC-크리크', '베어크리크크리크'], tags: ['KPGA', 'KLPGA', '대한민국 베스트'], architect: '노준택', architectType: 'domestic', note: '노준택 설계 · KPGA·KLPGA 다수 개최 · 대한민국 베스트' },
+            { matchers: ['베어크리크'], tags: [], architect: '노준택', architectType: 'domestic', note: '노준택 설계 · 수도권 인기 명문 퍼블릭' },
+            { matchers: ['군산CC', '군산cc'], tags: ['KPGA'], architect: '닐 하워스', architectType: 'foreign', note: 'KPGA 군산CC 오픈 매년 개최' },
+            { matchers: ['골프존카운티선산'], tags: ['KPGA'], architect: '권동영', architectType: 'domestic', note: 'KPGA 골프존 오픈·경북오픈 개최' },
+            { matchers: ['골프존카운티영암45'], tags: ['KPGA'], architect: '짐 엥 & 카일 필립스', architectType: 'foreign', isWorldMaster: true, note: 'KPGA 파운더스컵 개최 · 카일 필립스 설계 코스 포함' },
+            { matchers: ['테디밸리'], tags: ['KPGA', 'KLPGA'], architect: '김학영', architectType: 'domestic', note: 'KPGA 투어 챔피언십 · KLPGA 제주삼다수 마스터스 개최' },
+            { matchers: ['솔라고CC-솔', '솔라고솔'], tags: ['KPGA'], architect: '송호', architectType: 'domestic', note: '송호 설계 · KPGA 오픈 개최지' },
+            { matchers: ['해비치제주'], tags: ['KPGA'], architect: '임상하', architectType: 'domestic', note: '임상하 설계 · 제주 대표 리조트 명문' },
+            { matchers: ['레이크사이드'], tags: ['KPGA', 'KLPGA'], architect: '임상하', architectType: 'domestic', note: 'KPGA·KLPGA 다수 개최 · 수도권 전통 명문' },
+            { matchers: ['골프존카운티오라'], tags: ['KPGA', 'KLPGA'], architect: '김명길', architectType: 'domestic', note: '제주삼다수 마스터스·KPGA 다수 개최' },
+            { matchers: ['하이원CC', '하이원cc'], tags: ['KLPGA'], architect: '권동영', architectType: 'domestic', note: 'KLPGA 하이원리조트 여자오픈 매년 개최' },
+            { matchers: ['포천힐스'], tags: ['KLPGA'], architect: '송호', architectType: 'domestic', note: '송호 설계 · KLPGA 챔피언십 개최지' },
+            { matchers: ['써닝포인트'], tags: ['KLPGA'], architect: '권동영', architectType: 'domestic', note: 'KLPGA KG 레이디스 오픈 매년 개최' },
+            { matchers: ['세레니티'], tags: ['KLPGA'], architect: '김명길', architectType: 'domestic', note: 'KLPGA OK저축은행 읏맨 오픈 개최' },
+            { matchers: ['더시에나'], tags: ['KLPGA'], architect: '임상하', architectType: 'domestic', note: 'KLPGA 에버콜라겐·더시에나 퀸즈크라운 개최' },
+            { matchers: ['360도'], tags: [], architect: '송호', architectType: 'domestic', note: '송호 설계 · 전략적 레이아웃' },
+            { matchers: ['센추리21'], tags: [], architect: '김명길', architectType: 'domestic', note: '김명길 설계' },
+            { matchers: ['블루헤런'], tags: ['KLPGA'], architect: '김명길', architectType: 'domestic', note: 'KLPGA 하이트진로 챔피언십 개최지' },
+            { matchers: ['스카이밸리'], tags: [], architect: '임상하', architectType: 'domestic', note: '임상하 설계' },
+            { matchers: ['자유CC', '자유cc'], tags: [], architect: '이재충', architectType: 'domestic', note: '이재충 설계 · 경기 여주 전통 명문' }
+        ];
+
+        const state = {
+            rawCourses: [],
+            analyzedCourses: [],
+            isSampleMode: true,
+            driverDist: 200,
+            selectedTee: 'front',
+            useElevation: true,
+            selectedGrade: 'CR',
+            gradeBenchmarks: { byGrade: {}, gapMean: 0, gapCount: 0 },
+            selectedTier: 'all',
+            selectedCourseDiff: 'all',
+            selectedGreenDiff: 'all',
+            selectedTags: new Set(),
+            selectedRegion: 'all',
+            searchQuery: '',
+            hidePlayed: false,
+            sortBy: 'gir',
+            sortOrder: 'desc',
+            visibleLimit: PAGE_SIZE,
+            playedIds: new Set(),
+            activeModalCourse: null,
+            activeLightboxIndex: 0,
+            rouletteTimer: null,
+            toastTimer: null
+        };
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function renderStarRating(score10, fillColor) {
+            const val = Number(score10);
+            if (!Number.isFinite(val) || val <= 0) {
+                return '<span class="text-[11px] text-slate-400 font-semibold">-</span>';
+            }
+            const stars = Math.max(0, Math.min(5, val / 2));
+            const starPath = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z';
+            let html = '<span class="inline-flex items-center gap-0.5 align-middle" title="' + stars.toFixed(1) + ' / 5.0">';
+            for (let i = 1; i <= 5; i++) {
+                if (stars >= i) {
+                    html += `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path fill="${fillColor}" d="${starPath}"/></svg>`;
+                } else if (stars >= i - 0.5) {
+                    html += `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path fill="#cbd5e1" d="${starPath}"/><path fill="${fillColor}" style="clip-path: inset(0 50% 0 0);" d="${starPath}"/></svg>`;
+                } else {
+                    html += `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path fill="#cbd5e1" d="${starPath}"/></svg>`;
+                }
+            }
+            html += '</span>';
+            return html;
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toastContainer');
+            const messageEl = document.getElementById('toastMessage');
+            if (!container || !messageEl) return;
+            clearTimeout(state.toastTimer);
+            messageEl.textContent = msg;
+            container.classList.remove('hidden');
+            container.classList.remove('toast-in');
+            void container.offsetWidth;
+            container.classList.add('toast-in');
+            state.toastTimer = setTimeout(() => {
+                container.classList.add('hidden');
+            }, 2600);
+        }
+
+        function loadPlayedFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_PLAYED);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    state.playedIds = new Set(parsed.map(String));
+                }
+            } catch (err) {
+                console.warn('플레이 기록 불러오기 실패:', err);
+            }
+        }
+
+        function savePlayedToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_PLAYED, JSON.stringify(Array.from(state.playedIds)));
+            } catch (err) {
+                console.warn('플레이 기록 저장 실패:', err);
+            }
+        }
+
+        function getCourseAccolade(name) {
+            const norm = String(name || '').replace(/\s+/g, '');
+            for (const entry of COURSE_ACCOLADES) {
+                const hit = entry.matchers.some(m => norm.includes(m.replace(/\s+/g, '')));
+                if (hit) {
+                    return {
+                        tags: [...entry.tags],
+                        architect: entry.architect || '',
+                        architectType: entry.architectType || '',
+                        isWorldMaster: Boolean(entry.isWorldMaster),
+                        note: entry.note || ''
+                    };
+                }
+            }
+            return { tags: [], architect: '', architectType: '', isWorldMaster: false, note: '' };
+        }
+
+        function resolveCourseAccolade(raw) {
+            const base = getCourseAccolade(raw.name);
+            const ext = raw && raw.accolade && typeof raw.accolade === 'object' ? raw.accolade : null;
+            if (!ext) return base;
+
+            const extTags = Array.isArray(ext.tags)
+                ? ext.tags.map(t => String(t || '').replace(/^#/, '').trim()).filter(Boolean)
+                : [];
+            const mergedTags = Array.from(new Set([...base.tags, ...extTags]));
+            return {
+                tags: mergedTags,
+                architect: base.architect || String(ext.architect || '').trim(),
+                architectType: base.architectType || String(ext.architectType || '').trim(),
+                isWorldMaster: Boolean(base.isWorldMaster || ext.isWorldMaster),
+                note: base.note || String(ext.note || '').trim()
+            };
+        }
+
+        function getAvailableFilterTags() {
+            const baseSet = new Set([...BASE_TOUR_TAGS, ...ARCHITECT_FILTER_TAGS]);
+            const dynamicTags = [];
+            for (const c of state.analyzedCourses) {
+                for (const t of (c.accolade?.tags || [])) {
+                    if (t && !baseSet.has(t) && !dynamicTags.includes(t)) {
+                        dynamicTags.push(t);
+                    }
+                }
+            }
+            return [...BASE_TOUR_TAGS, ...dynamicTags, ...ARCHITECT_FILTER_TAGS];
+        }
+
+        function matchesAccoladeTag(course, tag) {
+            if (tag === '세계적인 거장 설계') {
+                return Boolean(course.accolade.isWorldMaster);
+            }
+            if (tag === '해외 유명 설계가') {
+                return course.accolade.architectType === 'foreign';
+            }
+            if (tag === '국내 유명 설계가') {
+                return course.accolade.architectType === 'domestic';
+            }
+            return course.accolade.tags.includes(tag);
+        }
+
+        function getGirThresholds(driverDist) {
+            const d = Math.max(100, Math.min(350, Number(driverDist) || 200));
+            if (d <= GIR_ANCHORS[0].dist) {
+                const ratio = d / GIR_ANCHORS[0].dist;
+                return {
+                    p3: GIR_ANCHORS[0].p3.map(v => Math.round(v * ratio)),
+                    p4: GIR_ANCHORS[0].p4.map(v => Math.round(v * ratio)),
+                    p5: GIR_ANCHORS[0].p5.map(v => Math.round(v * ratio))
+                };
+            }
+            const last = GIR_ANCHORS[GIR_ANCHORS.length - 1];
+            if (d >= last.dist) {
+                const extra = d - last.dist;
+                return {
+                    p3: [Math.round(last.p3[0] + extra * 0.45), Math.round(last.p3[1] + extra * 0.5)],
+                    p4: [Math.round(last.p4[0] + extra * 1.0),  Math.round(last.p4[1] + extra * 1.05)],
+                    p5: [Math.round(last.p5[0] + extra * 1.3),  Math.round(last.p5[1] + extra * 1.4)]
+                };
+            }
+            for (let i = 0; i < GIR_ANCHORS.length - 1; i++) {
+                const a = GIR_ANCHORS[i];
+                const b = GIR_ANCHORS[i + 1];
+                if (d >= a.dist && d <= b.dist) {
+                    const t = (d - a.dist) / (b.dist - a.dist);
+                    const lerp = (v1, v2) => Math.round(v1 + (v2 - v1) * t);
+                    return {
+                        p3: [lerp(a.p3[0], b.p3[0]), lerp(a.p3[1], b.p3[1])],
+                        p4: [lerp(a.p4[0], b.p4[0]), lerp(a.p4[1], b.p4[1])],
+                        p5: [lerp(a.p5[0], b.p5[0]), lerp(a.p5[1], b.p5[1])]
+                    };
+                }
+            }
+            return { p3: [145, 170], p4: [325, 365], p5: [475, 530] };
+        }
+
+        function evaluateHoleStatus(par, effDist, thresholds) {
+            let bounds;
+            if (par <= 3) bounds = thresholds.p3;
+            else if (par === 4) bounds = thresholds.p4;
+            else if (par === 5) bounds = thresholds.p5;
+            else bounds = [Math.round(thresholds.p5[0] * 1.2), Math.round(thresholds.p5[1] * 1.2)];
+
+            if (effDist <= bounds[0]) return 'easy';
+            if (effDist <= bounds[1]) return 'fit';
+            return 'hard';
+        }
+
+        function getSecondShotLabel(par, effDist, driverDist) {
+            if (par <= 3) return '원온 공략';
+            if (par === 4) {
+                const remain = Math.max(0, Math.round(effDist - driverDist));
+                return remain <= 10 ? '원온 도전 가능' : `투온 (세컨드 ${remain}m)`;
+            }
+            if (par === 5) {
+                const remain = Math.max(0, Math.round(effDist - driverDist));
+                return remain <= driverDist * 0.92 ? '투온 도전 · 쓰리온 여유' : '쓰리온 공략';
+            }
+            return '포온 공략';
+        }
+
+        function computeGradeBenchmarks(courses) {
+            const byGrade = {};
+            GOLFZON_GRADES.forEach(g => {
+                const vals = courses
+                    .map(c => c.gradeAvg && Number(c.gradeAvg[g.code]))
+                    .filter(v => Number.isFinite(v) && v > 0)
+                    .sort((a, b) => a - b);
+                const mean = vals.length > 0 ? vals.reduce((s, v) => s + v, 0) / vals.length : 0;
+                byGrade[g.code] = { mean, sorted: vals, count: vals.length };
+            });
+
+            const gaps = courses
+                .map(c => (c.gradeAvg && c.gradeAvg.SP > 0 && c.gradeAvg.EA > 0) ? (Number(c.gradeAvg.SP) - Number(c.gradeAvg.EA)) : null)
+                .filter(v => v !== null);
+            const gapMean = gaps.length > 0 ? gaps.reduce((s, v) => s + v, 0) / gaps.length : 0;
+
+            return { byGrade, gapMean, gapCount: gaps.length };
+        }
+
+        function evaluateCourseGradeStats(raw) {
+            const ga = raw.gradeAvg;
+            if (!ga || typeof ga !== 'object') return null;
+
+            const code = state.selectedGrade;
+            const myHit = Number(ga[code]);
+            const bench = state.gradeBenchmarks.byGrade[code];
+            if (!Number.isFinite(myHit) || myHit <= 0 || !bench || bench.count === 0) return null;
+
+            const diff = Math.round((myHit - bench.mean) * 10) / 10;
+            const harderOrEq = bench.sorted.filter(v => v >= myHit).length;
+            const easierOrEq = bench.sorted.filter(v => v <= myHit).length;
+            const hardTopPct = Math.max(1, Math.round((harderOrEq / bench.count) * 100));
+            const easyBottomPct = Math.max(1, Math.round((easierOrEq / bench.count) * 100));
+
+            let badgeText = '평균 수준';
+            let badgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
+            if (diff <= -1.5) {
+                badgeText = `하위 ${easyBottomPct}% 라베 맛집`;
+                badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+            } else if (diff <= -0.5) {
+                badgeText = `하위 ${easyBottomPct}% 수월`;
+                badgeClass = 'bg-teal-50 text-teal-800 border-teal-200';
+            } else if (diff >= 1.5) {
+                badgeText = `상위 ${hardTopPct}% 고난도`;
+                badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
+            } else if (diff >= 0.5) {
+                badgeText = `상위 ${hardTopPct}% 까다로움`;
+                badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
+            }
+
+            let slopeGap = null;
+            let slopeDiff = null;
+            let slopeTag = '';
+            if (Number(ga.SP) > 0 && Number(ga.EA) > 0 && state.gradeBenchmarks.gapCount > 0) {
+                slopeGap = Number(ga.SP) - Number(ga.EA);
+                slopeDiff = Math.round((slopeGap - state.gradeBenchmarks.gapMean) * 10) / 10;
+                if (slopeDiff >= 2.0) slopeTag = '초보 함정형';
+                else if (slopeDiff <= -2.0) slopeTag = '초보 친화형';
+            }
+
+            return {
+                code,
+                gradeName: GOLFZON_GRADE_MAP[code]?.name || code,
+                myHit,
+                mean: Math.round(bench.mean * 10) / 10,
+                diff,
+                hardTopPct,
+                easyBottomPct,
+                badgeText,
+                badgeClass,
+                slopeGap,
+                slopeDiff,
+                slopeTag
+            };
+        }
+
+        function analyzeCourse(raw) {
+            const teeMeta = TEE_OPTIONS[state.selectedTee] || TEE_OPTIONS.front;
+            const thresholds = getGirThresholds(state.driverDist);
+            const accolade = resolveCourseAccolade(raw);
+            const isDetailed = Array.isArray(raw.holeData) && raw.holeData.length > 0;
+
+            let holeDetails = [];
+            let easyCount = 0;
+            let fitCount = 0;
+            let hardCount = 0;
+            let rawTotal = 0;
+            let effTotal = 0;
+            const parSums = { 3: { sum: 0, cnt: 0 }, 4: { sum: 0, cnt: 0 }, 5: { sum: 0, cnt: 0 } };
+
+            if (isDetailed) {
+                const holes = raw.holeData.slice(0, 18);
+                holeDetails = holes.map((h, idx) => {
+                    const par = Number(h[0]) || 4;
+                    const rawDist = Number(h[teeMeta.idx]) || Number(h[1]) || 0;
+                    const elev = Number(h[teeMeta.hIdx]) || 0;
+                    const elevAdjust = state.useElevation ? (elev >= 0 ? elev : elev * 0.8) : 0;
+                    const effDist = Math.max(40, Math.round(rawDist + elevAdjust));
+                    const status = evaluateHoleStatus(par, effDist, thresholds);
+
+                    if (status === 'easy') easyCount++;
+                    else if (status === 'fit') fitCount++;
+                    else hardCount++;
+
+                    rawTotal += rawDist;
+                    effTotal += effDist;
+                    const bucketPar = par <= 3 ? 3 : (par === 4 ? 4 : 5);
+                    parSums[bucketPar].sum += effDist;
+                    parSums[bucketPar].cnt++;
+
+                    return {
+                        holeNo: idx + 1,
+                        par,
+                        rawDist,
+                        elev,
+                        effDist,
+                        status,
+                        secondText: getSecondShotLabel(par, effDist, state.driverDist),
+                        rawMapPath: String(h[11] || '').trim(),
+                        mapUrl: buildMapUrl(h[11])
+                    };
+                });
+            } else {
+                const teeObj = raw.tees && raw.tees[teeMeta.key];
+                rawTotal = teeObj && teeObj.total ? Math.round(teeObj.total) : Math.round((Number(raw.totalDistance) || 6000) * teeMeta.factor);
+                effTotal = rawTotal;
+
+                const par4Avg = (teeObj && teeObj.par4Avg) ? Math.round(teeObj.par4Avg) : Math.round(rawTotal / 18 * 1.03);
+                const par3Avg = Math.round(par4Avg * 0.45);
+                const par5Avg = Math.round(par4Avg * 1.43);
+
+                parSums[3] = { sum: par3Avg * 4, cnt: 4 };
+                parSums[4] = { sum: par4Avg * 10, cnt: 10 };
+                parSums[5] = { sum: par5Avg * 4, cnt: 4 };
+
+                const estList = [
+                    ...Array(4).fill([3, par3Avg]),
+                    ...Array(10).fill([4, par4Avg]),
+                    ...Array(4).fill([5, par5Avg])
+                ];
+                estList.forEach(([p, d]) => {
+                    const st = evaluateHoleStatus(p, d, thresholds);
+                    if (st === 'easy') easyCount++;
+                    else if (st === 'fit') fitCount++;
+                    else hardCount++;
+                });
+            }
+
+            const totalHoles = Math.max(1, easyCount + fitCount + hardCount);
+            const girCount = easyCount + fitCount;
+            const girRate = Math.round((girCount / totalHoles) * 100);
+
+            let tier = 'hard';
+            if (girRate >= 85 && easyCount >= 10) {
+                tier = 'easy';
+            } else if (girRate >= 60) {
+                tier = 'fit';
+            }
+
+            const frontPar4Avg = (raw.tees && raw.tees.front && raw.tees.front.par4Avg)
+                ? Number(raw.tees.front.par4Avg)
+                : Math.round((Number(raw.totalDistance) || 6000) * 0.91 / 18 * 1.03);
+
+            const p3Avg = parSums[3].cnt ? Math.round(parSums[3].sum / parSums[3].cnt) : 0;
+            const p4Avg = parSums[4].cnt ? Math.round(parSums[4].sum / parSums[4].cnt) : 0;
+            const p5Avg = parSums[5].cnt ? Math.round(parSums[5].sum / parSums[5].cnt) : 0;
+            const gradeStats = evaluateCourseGradeStats(raw);
+
+            return {
+                ...raw,
+                id: String(raw.id),
+                accolade,
+                gradeStats,
+                isDetailed,
+                holeDetails,
+                rawTotal,
+                effTotal,
+                elevDiff: effTotal - rawTotal,
+                easyCount,
+                fitCount,
+                hardCount,
+                totalHoles,
+                girCount,
+                girRate,
+                tier,
+                frontPar4Avg,
+                p3Avg,
+                p4Avg,
+                p5Avg
+            };
+        }
+
+        function matchesDiffLevel(score10, levelId) {
+            if (levelId === 'all') return true;
+            const lv = DIFF_LEVELS.find(item => item.id === levelId);
+            if (!lv) return true;
+            const val = Number(score10) || 0;
+            return val >= lv.min && val <= lv.max;
+        }
+
+        function matchesBaseFilters(course, { ignoreTier = false, ignoreCourseDiff = false, ignoreGreenDiff = false, ignoreTag = false } = {}) {
+            if (state.selectedRegion !== 'all') {
+                if (state.selectedRegion === '해외') {
+                    if (DOMESTIC_REGIONS.has(course.region)) return false;
+                } else if (course.region !== state.selectedRegion) {
+                    return false;
+                }
+            }
+            if (state.hidePlayed && state.playedIds.has(course.id)) {
+                return false;
+            }
+            if (state.searchQuery.trim()) {
+                const q = state.searchQuery.trim().toLowerCase().replace(/\s+/g, '');
+                const nameNorm = String(course.name || '').toLowerCase().replace(/\s+/g, '');
+                const archNorm = String(course.accolade.architect || '').toLowerCase().replace(/\s+/g, '');
+                if (!nameNorm.includes(q) && !archNorm.includes(q)) return false;
+            }
+            if (!ignoreTier && state.selectedTier !== 'all' && course.tier !== state.selectedTier) {
+                return false;
+            }
+            if (!ignoreCourseDiff && !matchesDiffLevel(course.courseDiff, state.selectedCourseDiff)) {
+                return false;
+            }
+            if (!ignoreGreenDiff && !matchesDiffLevel(course.greenDiff, state.selectedGreenDiff)) {
+                return false;
+            }
+            if (!ignoreTag && state.selectedTags.size > 0) {
+                const anyMatch = Array.from(state.selectedTags).some(tag => matchesAccoladeTag(course, tag));
+                if (!anyMatch) return false;
+            }
+            return true;
+        }
+
+        function getFilteredAndSortedCourses() {
+            const list = state.analyzedCourses.filter(c => matchesBaseFilters(c));
+            const dir = state.sortOrder === 'asc' ? 1 : -1;
+
+            list.sort((a, b) => {
+                if (state.sortBy === 'gir') {
+                    if (a.girRate !== b.girRate) return (a.girRate - b.girRate) * dir;
+                    if (a.easyCount !== b.easyCount) return (a.easyCount - b.easyCount) * dir;
+                    return (b.effTotal - a.effTotal) * dir;
+                }
+                if (state.sortBy === 'gradeHit') {
+                    const aHas = Boolean(a.gradeStats);
+                    const bHas = Boolean(b.gradeStats);
+                    if (aHas !== bHas) return aHas ? -1 : 1;
+                    if (aHas && bHas && a.gradeStats.myHit !== b.gradeStats.myHit) {
+                        return (a.gradeStats.myHit - b.gradeStats.myHit) * dir;
+                    }
+                    return b.girRate - a.girRate;
+                }
+                if (state.sortBy === 'courseDiff') {
+                    const ad = a.courseDiff || 0;
+                    const bd = b.courseDiff || 0;
+                    if (ad !== bd) return (ad - bd) * dir;
+                    return b.girRate - a.girRate;
+                }
+                return String(a.name).localeCompare(String(b.name), 'ko') * dir;
+            });
+            return list;
+        }
+
+        function updateSortOrderUI() {
+            const iconEl = document.getElementById('sortOrderIcon');
+            const labelEl = document.getElementById('sortOrderLabel');
+            if (!iconEl || !labelEl) return;
+            if (state.sortOrder === 'asc') {
+                iconEl.textContent = '↑';
+                labelEl.textContent = '오름차순';
+            } else {
+                iconEl.textContent = '↓';
+                labelEl.textContent = '내림차순';
+            }
+        }
+
+        function recomputeAll() {
+            state.gradeBenchmarks = computeGradeBenchmarks(state.rawCourses);
+            state.analyzedCourses = state.rawCourses.map(analyzeCourse);
+            renderAll();
+        }
+
+        function renderAll() {
+            renderSettingsUI();
+            renderPurposeAndTags();
+            renderTierTabs();
+            renderCourseGrid();
+        }
+
+        function renderSettingsUI() {
+            const teeMeta = TEE_OPTIONS[state.selectedTee] || TEE_OPTIONS.front;
+
+            document.querySelectorAll('#teeSelector .tee-btn').forEach(btn => {
+                const teeKey = btn.dataset.tee;
+                const isSelected = teeKey === state.selectedTee;
+                const activeStyle = (TEE_OPTIONS[teeKey] && TEE_OPTIONS[teeKey].activeClass)
+                    || 'bg-emerald-900 text-white border-emerald-900 shadow-sm ring-2 ring-emerald-500/40';
+                btn.className = 'tee-btn px-2 py-2 rounded-xl border text-center transition cursor-pointer '
+                    + (isSelected
+                        ? activeStyle
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300');
+            });
+
+            updateSortOrderUI();
+
+            document.querySelectorAll('#gradeSelector .grade-btn').forEach(btn => {
+                const gradeCode = btn.dataset.grade;
+                const isSelected = gradeCode === state.selectedGrade;
+                const activeStyle = (GOLFZON_GRADE_MAP[gradeCode] && GOLFZON_GRADE_MAP[gradeCode].activeClass)
+                    || 'bg-emerald-900 text-white border-emerald-900 shadow-sm ring-2 ring-emerald-500/40';
+                btn.className = 'grade-btn px-2.5 py-2 rounded-xl border text-center transition cursor-pointer '
+                    + (isSelected
+                        ? activeStyle
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300');
+            });
+
+            const settingBadge = document.getElementById('currentSettingBadge');
+            settingBadge.textContent = `드라이버 ${state.driverDist}m · ${teeMeta.label}${state.useElevation ? ' · 고저차 반영' : ''}`;
+
+            const playedBadgeCount = document.getElementById('playedBadgeCount');
+            if (playedBadgeCount) playedBadgeCount.textContent = state.playedIds.size;
+
+            const detailedCount = state.analyzedCourses.filter(c => c.isDetailed).length;
+            const dbBadge = document.getElementById('dbStatusBadge');
+            const sampleBanner = document.getElementById('sampleNoticeBanner');
+
+            if (state.isSampleMode) {
+                dbBadge.textContent = `샘플 ${state.analyzedCourses.length}개 코스`;
+                sampleBanner.classList.remove('hidden');
+            } else {
+                dbBadge.textContent = detailedCount > 0
+                    ? `전체 DB ${state.analyzedCourses.length}개 로드됨 (18홀 정밀)`
+                    : `전체 DB ${state.analyzedCourses.length}개 로드됨`;
+                sampleBanner.classList.add('hidden');
+            }
+        }
+
+        function renderPurposeAndTags() {
+            const bar = document.getElementById('purposeRecommendBar');
+            const tagBar = document.getElementById('accoladeTagBar');
+            const clearBtn = document.getElementById('clearPurposeBtn');
+
+            const courseDiffPool = state.analyzedCourses.filter(c =>
+                matchesBaseFilters(c, { ignoreCourseDiff: true, ignoreTier: true })
+            );
+            const greenDiffPool = state.analyzedCourses.filter(c =>
+                matchesBaseFilters(c, { ignoreGreenDiff: true, ignoreTier: true })
+            );
+
+            const renderDiffBox = (type, title, dotColor, selectedVal, pool, field) => {
+                const buttonsHtml = DIFF_LEVELS.map(lv => {
+                    const count = pool.filter(c => matchesDiffLevel(c[field], lv.id)).length;
+                    const isActive = selectedVal === lv.id;
+                    return `
+                        <button type="button" data-diff-type="${type}" data-diff-val="${lv.id}"
+                            class="px-2.5 py-2 rounded-xl border text-center transition cursor-pointer flex items-center justify-center gap-1.5 ${isActive
+                                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                                : 'bg-slate-50/80 hover:bg-slate-100 text-slate-700 border-slate-200'}">
+                            <span class="text-xs font-extrabold">${lv.label}</span>
+                            <span class="text-[11px] font-bold ${isActive ? 'text-slate-300' : 'text-slate-400'}">${count}</span>
+                        </button>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-white rounded-xl border border-slate-200/90 p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full ${dotColor}"></span>
+                                ${title}
+                            </span>
+                            ${selectedVal !== 'all'
+                                ? `<button type="button" data-diff-type="${type}" data-diff-val="all" class="text-[11px] font-bold text-slate-400 hover:text-slate-700 underline cursor-pointer">전체</button>`
+                                : `<span class="text-[11px] font-medium text-slate-400">전체</span>`}
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            ${buttonsHtml}
+                        </div>
+                    </div>
+                `;
+            };
+
+            bar.innerHTML =
+                renderDiffBox('course', '코스 난이도', 'bg-rose-500', state.selectedCourseDiff, courseDiffPool, 'courseDiff') +
+                renderDiffBox('green', '그린 난이도', 'bg-emerald-600', state.selectedGreenDiff, greenDiffPool, 'greenDiff');
+
+            bar.querySelectorAll('[data-diff-type]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const type = btn.dataset.diffType;
+                    const val = btn.dataset.diffVal;
+                    if (type === 'course') {
+                        state.selectedCourseDiff = (val === 'all' || state.selectedCourseDiff === val) ? 'all' : val;
+                    } else {
+                        state.selectedGreenDiff = (val === 'all' || state.selectedGreenDiff === val) ? 'all' : val;
+                    }
+                    state.visibleLimit = PAGE_SIZE;
+                    renderAll();
+                });
+            });
+
+            const basePoolForTags = state.analyzedCourses.filter(c =>
+                matchesBaseFilters(c, { ignoreTag: true, ignoreTier: true })
+            );
+            const allFilterTags = getAvailableFilterTags();
+            const allTagActive = state.selectedTags.size === 0;
+            const tagChipsHtml = [
+                `<button type="button" data-tag="all" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition cursor-pointer ${allTagActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">전체 태그</button>`,
+                ...allFilterTags.map(tag => {
+                    const cnt = basePoolForTags.filter(c => matchesAccoladeTag(c, tag)).length;
+                    const active = state.selectedTags.has(tag);
+                    const isMaster = tag === '세계적인 거장 설계';
+                    const activeCls = isMaster
+                        ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-sm'
+                        : 'bg-emerald-800 text-white border-emerald-800 shadow-sm';
+                    const idleCls = isMaster
+                        ? 'bg-amber-50/70 text-amber-900 border-amber-200 hover:bg-amber-100'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50 hover:border-emerald-300';
+                    return `<button type="button" data-tag="${escapeHtml(tag)}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${active ? activeCls : idleCls}">${isMaster ? '👑 ' : '#'}${escapeHtml(tag)} <span class="opacity-70 ml-0.5">${cnt}</span></button>`;
+                })
+            ].join('');
+
+            tagBar.innerHTML = tagChipsHtml;
+            tagBar.querySelectorAll('[data-tag]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tag = btn.dataset.tag;
+                    if (tag === 'all') {
+                        state.selectedTags.clear();
+                    } else if (state.selectedTags.has(tag)) {
+                        state.selectedTags.delete(tag);
+                    } else {
+                        state.selectedTags.add(tag);
+                    }
+                    state.visibleLimit = PAGE_SIZE;
+                    renderAll();
+                });
+            });
+
+            const hasSelection = state.selectedCourseDiff !== 'all' || state.selectedGreenDiff !== 'all' || state.selectedTags.size > 0;
+            clearBtn.classList.toggle('hidden', !hasSelection);
+        }
+
+        function renderTierTabs() {
+            const container = document.getElementById('tierFilterTabs');
+            const pool = state.analyzedCourses.filter(c => matchesBaseFilters(c, { ignoreTier: true }));
+            const total = pool.length;
+            const counts = {
+                all: total,
+                easy: pool.filter(c => c.tier === 'easy').length,
+                fit: pool.filter(c => c.tier === 'fit').length,
+                hard: pool.filter(c => c.tier === 'hard').length
+            };
+            const pct = (n) => total > 0 ? Math.round((n / total) * 100) : 0;
+
+            const items = [
+                {
+                    key: 'all',
+                    icon: '',
+                    title: '전체',
+                    desc: '조건에 맞는 모든 코스 보기',
+                    countText: `${counts.all}개`,
+                    activeClass: 'bg-emerald-950 text-white border-emerald-950 shadow-sm ring-2 ring-emerald-700/30',
+                    descActiveClass: 'text-emerald-200/90'
+                },
+                {
+                    key: 'easy',
+                    icon: TIER_CONFIG.easy.icon,
+                    title: TIER_CONFIG.easy.shortLabel,
+                    desc: TIER_CONFIG.easy.desc,
+                    countText: `${counts.easy}개 · ${pct(counts.easy)}%`,
+                    activeClass: TIER_CONFIG.easy.cardActive + ' text-emerald-950',
+                    descActiveClass: 'text-emerald-800/80'
+                },
+                {
+                    key: 'fit',
+                    icon: TIER_CONFIG.fit.icon,
+                    title: TIER_CONFIG.fit.shortLabel,
+                    desc: TIER_CONFIG.fit.desc,
+                    countText: `${counts.fit}개 · ${pct(counts.fit)}%`,
+                    activeClass: TIER_CONFIG.fit.cardActive + ' text-blue-950',
+                    descActiveClass: 'text-blue-800/80'
+                },
+                {
+                    key: 'hard',
+                    icon: TIER_CONFIG.hard.icon,
+                    title: TIER_CONFIG.hard.shortLabel,
+                    desc: TIER_CONFIG.hard.desc,
+                    countText: `${counts.hard}개 · ${pct(counts.hard)}%`,
+                    activeClass: TIER_CONFIG.hard.cardActive + ' text-orange-950',
+                    descActiveClass: 'text-orange-800/80'
+                }
+            ];
+
+            container.innerHTML = items.map(item => {
+                const isActive = state.selectedTier === item.key;
+                return `
+                    <button type="button" data-tier="${item.key}"
+                        class="text-left p-3 rounded-xl border transition cursor-pointer flex flex-col justify-between gap-1 ${isActive
+                            ? item.activeClass
+                            : 'bg-slate-50/70 hover:bg-emerald-50/50 text-slate-800 border-slate-200 hover:border-emerald-300'}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+                                ${item.icon ? `<span>${item.icon}</span>` : ''}
+                                <span>${item.title}</span>
+                            </span>
+                            <span class="text-[11px] font-extrabold ${isActive ? '' : 'text-emerald-800'}">${item.countText}</span>
+                        </div>
+                        <p class="text-[11px] leading-snug ${isActive ? item.descActiveClass : 'text-slate-500'}">${item.desc}</p>
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('[data-tier]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.selectedTier = btn.dataset.tier;
+                    state.visibleLimit = PAGE_SIZE;
+                    renderAll();
+                });
+            });
+        }
+
+        function renderCourseGrid() {
+            const list = getFilteredAndSortedCourses();
+            const grid = document.getElementById('courseGrid');
+            const emptyState = document.getElementById('emptyState');
+            const showMoreContainer = document.getElementById('showMoreContainer');
+            const showMoreText = document.getElementById('showMoreText');
+            const resultCount = document.getElementById('resultCount');
+            const teeMeta = TEE_OPTIONS[state.selectedTee] || TEE_OPTIONS.front;
+
+            resultCount.textContent = list.length.toLocaleString();
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                showMoreContainer.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            const sliced = list.slice(0, state.visibleLimit);
+
+            grid.innerHTML = sliced.map(c => {
+                const cfg = TIER_CONFIG[c.tier];
+                const isPlayed = state.playedIds.has(c.id);
+                const easyPct = Math.round((c.easyCount / c.totalHoles) * 100);
+                const fitPct = Math.round((c.fitCount / c.totalHoles) * 100);
+                const hardPct = Math.max(0, 100 - easyPct - fitPct);
+
+                const elevDiffText = (c.isDetailed && state.useElevation && c.elevDiff !== 0)
+                    ? `<span class="text-[11px] font-bold ${c.elevDiff > 0 ? 'text-rose-600' : 'text-sky-600'}">(${c.elevDiff > 0 ? '+' : ''}${c.elevDiff}m)</span>`
+                    : '';
+
+                const accoladeBadges = [
+                    ...c.accolade.tags.map(t => `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[10px] font-bold">#${escapeHtml(t)}</span>`),
+                    c.accolade.isWorldMaster ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold">👑 거장 설계</span>` : '',
+                    c.accolade.architect ? `<span class="text-[10px] font-semibold text-slate-500">✍️ ${escapeHtml(c.accolade.architect)}</span>` : ''
+                ].filter(Boolean).join(' ');
+
+                const accoladeHtml = accoladeBadges
+                    ? `<div class="flex flex-wrap items-center gap-1 mt-1.5">${accoladeBadges}</div>`
+                    : '';
+
+                return `
+                    <article class="course-card bg-white rounded-2xl border ${isPlayed ? 'border-emerald-300 bg-emerald-50/20' : 'border-emerald-900/10'} shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-4">
+                        <div class="space-y-3.5">
+                            <!-- Card Top: Tier Badge, Region, Played Toggle -->
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border shrink-0 ${cfg.badgeClass}">
+                                        ${cfg.icon} ${cfg.shortLabel}
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 truncate">
+                                        ${escapeHtml(c.region || '기타')}
+                                    </span>
+                                </div>
+                                <button type="button" data-toggle-played="${escapeHtml(c.id)}"
+                                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition shrink-0 cursor-pointer ${isPlayed
+                                        ? 'bg-emerald-700 text-white border-emerald-700'
+                                        : 'bg-white hover:bg-slate-50 text-slate-500 border-slate-200'}">
+                                    ${isPlayed ? '✓ 완료됨' : '+ 완료 체크'}
+                                </button>
+                            </div>
+
+                            <!-- Course Title & Accolades -->
+                            <div class="flex items-start gap-3">
+                                ${renderCourseThumbnail(c, 'w-16 h-16')}
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <h3 class="text-base font-extrabold text-slate-900 leading-snug tracking-tight">
+                                            ${escapeHtml(c.name)}
+                                        </h3>
+                                        ${c.gradeStats && c.gradeStats.slopeTag
+                                            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${c.gradeStats.slopeTag === '초보 함정형' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-sky-50 text-sky-700 border-sky-200'}">${c.gradeStats.slopeTag === '초보 함정형' ? '⚠️ 초보 함정형' : '🌱 초보 친화형'}</span>`
+                                            : ''}
+                                    </div>
+                                    ${accoladeHtml}
+                                </div>
+                            </div>
+
+                            <!-- Distance & Official Golfzon Star Difficulty Box -->
+                            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
+                                    <div>
+                                        <div class="text-[10px] font-semibold text-slate-400">${teeMeta.label} 체감 전장</div>
+                                        <div class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">${c.effTotal.toLocaleString()}m ${elevDiffText}</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-[10px] font-semibold text-slate-400">Par / 홀수</div>
+                                        <div class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">P${c.par || 72} · ${c.holes || 18}H</div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                                    <div class="flex items-center justify-between gap-1 bg-white rounded-lg px-2.5 py-1.5 border border-slate-200/80">
+                                        <span class="font-extrabold text-slate-800 shrink-0">코스</span>
+                                        ${renderStarRating(c.courseDiff, '#ef4444')}
+                                    </div>
+                                    <div class="flex items-center justify-between gap-1 bg-white rounded-lg px-2.5 py-1.5 border border-slate-200/80">
+                                        <span class="font-extrabold text-slate-800 shrink-0">그린</span>
+                                        ${renderStarRating(c.greenDiff, '#16a34a')}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Golfzon Grade Relative Difficulty Box -->
+                            ${c.gradeStats ? `
+                            <div class="rounded-xl border border-amber-300/80 bg-amber-50/75 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span class="font-extrabold text-amber-950 shrink-0">${escapeHtml(c.gradeStats.gradeName)} 평균</span>
+                                    <strong class="text-slate-950 font-black">${c.gradeStats.myHit}타</strong>
+                                    <span class="text-[11px] font-extrabold ${c.gradeStats.diff > 0 ? 'text-rose-600' : (c.gradeStats.diff < 0 ? 'text-emerald-700' : 'text-amber-800')}">(${c.gradeStats.diff > 0 ? '+' : ''}${c.gradeStats.diff.toFixed(1)}타)</span>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${c.gradeStats.badgeClass}">${c.gradeStats.badgeText}</span>
+                                </div>
+                            </div>` : ''}
+
+                            <!-- GIR Progress Bar -->
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-bold text-slate-700">레귤러 온(GIR) 가능</span>
+                                    <span class="font-extrabold text-emerald-800">${c.girCount}/${c.totalHoles}홀 (${c.girRate}%)</span>
+                                </div>
+                                <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
+                                    <div class="bg-emerald-500 h-full" style="width:${easyPct}%"></div>
+                                    <div class="bg-blue-500 h-full" style="width:${fitPct}%"></div>
+                                    <div class="bg-orange-400 h-full" style="width:${hardPct}%"></div>
+                                </div>
+                                <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                                    <span class="text-emerald-700">쉬움 ${c.easyCount}홀</span>
+                                    <span class="text-blue-700">적정 ${c.fitCount}홀</span>
+                                    <span class="text-orange-600">어려움 ${c.hardCount}홀</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card Bottom: Par Averages & 18-Hole Detail Button -->
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                            <div class="text-[11px] font-semibold text-slate-500 space-x-1.5">
+                                <span>P3 <strong class="text-slate-700">${c.p3Avg}m</strong></span>
+                                <span>·</span>
+                                <span>P4 <strong class="text-slate-700">${c.p4Avg}m</strong></span>
+                                <span>·</span>
+                                <span>P5 <strong class="text-slate-700">${c.p5Avg}m</strong></span>
+                            </div>
+                            ${c.isDetailed
+                                ? `<button type="button" data-open-detail="${escapeHtml(c.id)}"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white transition active:scale-95 shrink-0 cursor-pointer">
+                                    18홀 상세
+                                   </button>`
+                                : `<span class="text-[11px] font-semibold text-slate-400">추정치</span>`
+                            }
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            if (list.length > state.visibleLimit) {
+                showMoreContainer.classList.remove('hidden');
+                showMoreText.textContent = `코스 더 보기 (${sliced.length} / ${list.length}개 표시 중)`;
+            } else {
+                showMoreContainer.classList.add('hidden');
+            }
+
+            grid.querySelectorAll('[data-toggle-played]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.togglePlayed;
+                    if (state.playedIds.has(id)) {
+                        state.playedIds.delete(id);
+                        showToast('플레이 완료 체크를 해제했습니다.');
+                    } else {
+                        state.playedIds.add(id);
+                        showToast('플레이 완료로 기록했습니다!');
+                    }
+                    savePlayedToStorage();
+                    renderAll();
+                });
+            });
+
+            grid.querySelectorAll('[data-open-detail]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.openDetail;
+                    const course = state.analyzedCourses.find(item => item.id === id);
+                    if (course) openHoleDetailModal(course);
+                });
+            });
+        }
+
+        function openHoleDetailModal(course) {
+            state.activeModalCourse = course;
+            const teeMeta = TEE_OPTIONS[state.selectedTee] || TEE_OPTIONS.front;
+
+            document.getElementById('holeModalTitle').textContent = course.name;
+            document.getElementById('holeModalSubtitle').textContent =
+                `${course.region || ''} · ${teeMeta.label} · 체감 ${course.effTotal.toLocaleString()}m (표기 ${course.rawTotal.toLocaleString()}m) · 드라이버 ${state.driverDist}m 기준`;
+
+            document.getElementById('holeModalSummary').innerHTML = `
+                <div class="w-full space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2 font-extrabold text-slate-900">
+                            <span>GIR 가능 ${course.girCount}/${course.totalHoles}홀 (${course.girRate}%)</span>
+                        </div>
+                        <div class="flex items-center gap-3 font-bold">
+                            <span class="text-slate-700">쉬움 ${course.easyCount}홀</span>
+                            <span class="text-slate-700">적정 ${course.fitCount}홀</span>
+                            <span class="text-slate-700">어려움 ${course.hardCount}홀</span>
+                        </div>
+                    </div>
+                    ${course.gradeAvg ? `
+                    <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="font-extrabold text-slate-900">실력등급별 평균:</span>
+                            ${GOLFZON_GRADES.map(g => {
+                                const v = Number(course.gradeAvg[g.code]);
+                                const b = state.gradeBenchmarks.byGrade[g.code];
+                                if (!v) return '';
+                                const d = b && b.count ? Math.round((v - b.mean) * 10) / 10 : 0;
+                                const isMine = g.code === state.selectedGrade;
+                                const activePill = (GOLFZON_GRADE_MAP[g.code] && GOLFZON_GRADE_MAP[g.code].activeClass) || 'bg-slate-900 text-white border-slate-900';
+                                return `<span class="px-2 py-0.5 rounded-lg border ${isMine ? activePill + ' font-extrabold' : 'bg-white text-slate-700 border-slate-200 font-bold'}">${g.name} ${v}타 <span class="${isMine ? 'opacity-85' : (d > 0 ? 'text-rose-600' : 'text-sky-700')}">(${d > 0 ? '+' : ''}${d.toFixed(1)})</span></span>`;
+                            }).join('')}
+                        </div>
+                        ${course.gradeStats && course.gradeStats.slopeGap !== null ? `<span class="font-bold text-slate-600">참새-독수리 격차 <strong>${course.gradeStats.slopeGap}타</strong> (${course.gradeStats.slopeDiff > 0 ? '+' : ''}${course.gradeStats.slopeDiff.toFixed(1)}타)</span>` : ''}
+                    </div>` : ''}
+                </div>
+            `;
+
+            const body = document.getElementById('holeModalBody');
+            body.innerHTML = course.holeDetails.map((h, idx) => {
+                const stStyle = h.status === 'easy'
+                    ? {
+                        badge: '<span class="px-2 py-0.5 rounded-full bg-white/75 text-emerald-600/80 border border-emerald-300/70 font-bold">🟢 쉬움</span>',
+                        card: 'border-emerald-300/90 bg-emerald-100/85 hover:border-emerald-400'
+                    }
+                    : (h.status === 'fit'
+                        ? {
+                            badge: '<span class="px-2 py-0.5 rounded-full bg-white/75 text-blue-600/80 border border-blue-300/70 font-bold">🔵 적정</span>',
+                            card: 'border-blue-300/90 bg-blue-100/85 hover:border-blue-400'
+                        }
+                        : {
+                            badge: '<span class="px-2 py-0.5 rounded-full bg-white/75 text-orange-600/80 border border-orange-300/70 font-bold">🟠 어려움</span>',
+                            card: 'border-orange-300/90 bg-orange-100/85 hover:border-orange-400'
+                        });
+
+                const elevText = h.elev === 0
+                    ? '평지'
+                    : (h.elev > 0 ? `<span class="text-rose-600">▲+${h.elev}m</span>` : `<span class="text-sky-600">▼${h.elev}m</span>`);
+
+                const thumbHtml = h.rawMapPath
+                    ? `<button type="button" data-open-lightbox="${idx}" class="w-11 h-16 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0 hover:ring-2 hover:ring-emerald-500 transition cursor-pointer" title="미니맵 크게 보기">
+                        <img src="${escapeHtml(buildMapUrl(h.rawMapPath))}" data-raw-map-path="${escapeHtml(h.rawMapPath)}" data-cdn-idx="${MAP_CDN_CANDIDATES.indexOf(activeMapCdnBase)}" onerror="handleMapImgError(this)" onload="handleMapImgLoad(this)" alt="${h.holeNo}번 홀 미니맵" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-contain p-0.5">
+                       </button>`
+                    : `<div class="w-11 h-16 rounded-lg border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center text-[10px] text-slate-400 shrink-0">맵없음</div>`;
+
+                return `
+                    <div class="flex items-center gap-3 p-2.5 rounded-xl border transition ${stStyle.card}">
+                        ${thumbHtml}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-1.5">
+                                <div class="font-extrabold text-slate-900 truncate">
+                                    <span class="inline-block px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] mr-1">${h.holeNo}H</span>
+                                    Par ${h.par} · ${h.effDist}m
+                                </div>
+                                ${stStyle.badge}
+                            </div>
+                            <div class="text-[11px] text-slate-500 mt-1 flex items-center justify-between gap-1">
+                                <span class="truncate">${escapeHtml(h.secondText)}</span>
+                                <span class="shrink-0 font-semibold">${elevText}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            body.querySelectorAll('[data-open-lightbox]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    openMapLightbox(Number(btn.dataset.openLightbox));
+                });
+            });
+
+            const modal = document.getElementById('holeDetailModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeHoleDetailModal() {
+            const modal = document.getElementById('holeDetailModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openMapLightbox(holeIdx) {
+            const course = state.activeModalCourse;
+            if (!course || !course.holeDetails || !course.holeDetails[holeIdx]) return;
+            state.activeLightboxIndex = holeIdx;
+            renderLightboxHole();
+
+            const modal = document.getElementById('mapLightboxModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function renderLightboxHole() {
+            const course = state.activeModalCourse;
+            const idx = state.activeLightboxIndex;
+            if (!course || !course.holeDetails || !course.holeDetails[idx]) return;
+
+            const h = course.holeDetails[idx];
+            const teeMeta = TEE_OPTIONS[state.selectedTee] || TEE_OPTIONS.front;
+            const stLabel = h.status === 'easy' ? '🟢 쉬움' : (h.status === 'fit' ? '🔵 적정' : '🟠 어려움');
+            const elevLabel = h.elev === 0 ? '고저차 0m' : (h.elev > 0 ? `오르막 +${h.elev}m` : `내리막 ${h.elev}m`);
+
+            document.getElementById('lightboxTitle').textContent = `${course.name} · ${h.holeNo}번 홀 (Par ${h.par})`;
+            const img = document.getElementById('lightboxImg');
+            img.dataset.rawMapPath = h.rawMapPath || '';
+            img.dataset.cdnIdx = String(Math.max(0, MAP_CDN_CANDIDATES.indexOf(activeMapCdnBase)));
+            img.onerror = () => handleMapImgError(img);
+            img.onload = () => handleMapImgLoad(img);
+            img.src = buildMapUrl(h.rawMapPath);
+            img.alt = `${course.name} ${h.holeNo}번 홀 미니맵`;
+            document.getElementById('lightboxMeta').textContent =
+                `${teeMeta.label} 체감 ${h.effDist}m (표기 ${h.rawDist}m · ${elevLabel}) · ${h.secondText} · ${stLabel}`;
+
+            document.getElementById('prevHoleBtn').disabled = idx <= 0;
+            document.getElementById('nextHoleBtn').disabled = idx >= course.holeDetails.length - 1;
+        }
+
+        function closeMapLightbox() {
+            const modal = document.getElementById('mapLightboxModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openRouletteModal() {
+            const pool = getFilteredAndSortedCourses();
+            document.getElementById('roulettePoolCount').textContent = pool.length;
+            document.getElementById('rouletteBadge').classList.add('hidden');
+            document.getElementById('rouletteCourseName').textContent = pool.length > 0 ? '버튼을 눌러 추첨하세요!' : '추첨할 코스가 없습니다.';
+            document.getElementById('rouletteCourseMeta').textContent = '';
+            document.getElementById('rouletteCourseClub').textContent = '';
+            document.getElementById('spinRouletteBtn').disabled = pool.length === 0;
+
+            const modal = document.getElementById('rouletteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeRouletteModal() {
+            clearInterval(state.rouletteTimer);
+            const modal = document.getElementById('rouletteModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function spinRoulette() {
+            const pool = getFilteredAndSortedCourses();
+            if (pool.length === 0) return;
+
+            clearInterval(state.rouletteTimer);
+            const spinBtn = document.getElementById('spinRouletteBtn');
+            const nameEl = document.getElementById('rouletteCourseName');
+            const metaEl = document.getElementById('rouletteCourseMeta');
+            const clubEl = document.getElementById('rouletteCourseClub');
+            const badgeEl = document.getElementById('rouletteBadge');
+
+            spinBtn.disabled = true;
+            badgeEl.classList.add('hidden');
+            metaEl.textContent = '추첨 중...';
+            clubEl.textContent = '';
+
+            let ticks = 0;
+            const totalTicks = 18;
+            state.rouletteTimer = setInterval(() => {
+                const rand = pool[Math.floor(Math.random() * pool.length)];
+                nameEl.textContent = rand.name;
+                ticks++;
+                if (ticks >= totalTicks) {
+                    clearInterval(state.rouletteTimer);
+                    const picked = pool[Math.floor(Math.random() * pool.length)];
+                    const cfg = TIER_CONFIG[picked.tier];
+                    const teeMeta = TEE_OPTIONS[state.selectedTee] || TEE_OPTIONS.front;
+
+                    badgeEl.className = `px-3 py-1 rounded-full text-xs font-extrabold border ${cfg.badgeClass}`;
+                    badgeEl.textContent = `${cfg.icon} ${cfg.label}`;
+                    badgeEl.classList.remove('hidden');
+
+                    nameEl.textContent = picked.name;
+                    metaEl.textContent = `${picked.region || ''} · ${teeMeta.label} 체감 ${picked.effTotal.toLocaleString()}m · 난이도 ${picked.courseDiff}/${picked.greenDiff}`;
+                    clubEl.textContent = `GIR 가능 ${picked.girCount}/${picked.totalHoles}홀 (${picked.girRate}%)${picked.accolade.architect ? ' · ✍️ ' + picked.accolade.architect : ''}`;
+                    spinBtn.disabled = false;
+                }
+            }, 65);
+        }
+
+        function applyCourseDatabase(courses, isSample = false) {
+            if (!Array.isArray(courses) || courses.length === 0) {
+                showToast('유효한 코스 데이터가 없습니다.');
+                return;
+            }
+            state.rawCourses = courses.filter(c => (Number(c.par) || 72) > 54);
+            state.isSampleMode = isSample;
+            state.visibleLimit = PAGE_SIZE;
+            recomputeAll();
+        }
+
+        async function tryAutoLoadDatabase() {
+            const candidates = ['./golfzon_courses_detailed.json', './golfzon_courses_all.json'];
+            for (const url of candidates) {
+                try {
+                    const res = await fetch(url);
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    if (Array.isArray(data) && data.length > 0) {
+                        applyCourseDatabase(data, false);
+                        return;
+                    }
+                } catch (_) {
+                    // 로컬/미리보기 환경에서 파일이 없으면 다음 후보 또는 샘플로 폴백
+                }
+            }
+            applyCourseDatabase(SAMPLE_COURSES, true);
+        }
+
+        function bindEvents() {
+            const driverSlider = document.getElementById('driverSlider');
+            const driverInput = document.getElementById('driverInput');
+
+            driverSlider.addEventListener('input', () => {
+                state.driverDist = Number(driverSlider.value);
+                driverInput.value = state.driverDist;
+                recomputeAll();
+            });
+
+            driverInput.addEventListener('input', () => {
+                const val = Number(driverInput.value);
+                if (!Number.isNaN(val) && val >= 100 && val <= 350) {
+                    state.driverDist = val;
+                    driverSlider.value = Math.max(120, Math.min(280, val));
+                    recomputeAll();
+                }
+            });
+
+            driverInput.addEventListener('blur', () => {
+                const clamped = Math.max(120, Math.min(350, Number(driverInput.value) || 200));
+                state.driverDist = clamped;
+                driverInput.value = clamped;
+                driverSlider.value = Math.max(120, Math.min(280, clamped));
+                recomputeAll();
+            });
+
+            document.querySelectorAll('#teeSelector .tee-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.selectedTee = btn.dataset.tee;
+                    recomputeAll();
+                });
+            });
+
+            document.querySelectorAll('#gradeSelector .grade-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.selectedGrade = btn.dataset.grade;
+                    recomputeAll();
+                });
+            });
+
+            document.getElementById('useElevationToggle').addEventListener('change', (e) => {
+                state.useElevation = e.target.checked;
+                recomputeAll();
+            });
+
+            document.getElementById('regionFilter').addEventListener('change', (e) => {
+                state.selectedRegion = e.target.value;
+                state.visibleLimit = PAGE_SIZE;
+                renderAll();
+            });
+
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                state.searchQuery = e.target.value;
+                state.visibleLimit = PAGE_SIZE;
+                renderAll();
+            });
+
+            document.getElementById('hidePlayedToggle').addEventListener('change', (e) => {
+                state.hidePlayed = e.target.checked;
+                state.visibleLimit = PAGE_SIZE;
+                renderAll();
+            });
+
+            document.getElementById('sortSelect').addEventListener('change', (e) => {
+                state.sortBy = e.target.value;
+                state.sortOrder = state.sortBy === 'gir' ? 'desc' : 'asc';
+                updateSortOrderUI();
+                renderCourseGrid();
+            });
+
+            document.getElementById('sortOrderBtn').addEventListener('click', () => {
+                state.sortOrder = state.sortOrder === 'asc' ? 'desc' : 'asc';
+                updateSortOrderUI();
+                renderCourseGrid();
+            });
+
+            document.getElementById('showMoreBtn').addEventListener('click', () => {
+                state.visibleLimit += PAGE_SIZE;
+                renderCourseGrid();
+            });
+
+            document.getElementById('clearPurposeBtn').addEventListener('click', () => {
+                state.selectedCourseDiff = 'all';
+                state.selectedGreenDiff = 'all';
+                state.selectedTags.clear();
+                state.visibleLimit = PAGE_SIZE;
+                renderAll();
+            });
+
+            document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+                state.selectedTier = 'all';
+                state.selectedCourseDiff = 'all';
+                state.selectedGreenDiff = 'all';
+                state.selectedTags.clear();
+                state.selectedRegion = 'all';
+                state.searchQuery = '';
+                state.hidePlayed = false;
+                state.visibleLimit = PAGE_SIZE;
+                document.getElementById('regionFilter').value = 'all';
+                document.getElementById('searchInput').value = '';
+                document.getElementById('hidePlayedToggle').checked = false;
+                renderAll();
+            });
+
+            document.getElementById('clearPlayedBtn').addEventListener('click', () => {
+                if (state.playedIds.size === 0) {
+                    showToast('초기화할 플레이 완료 기록이 없습니다.');
+                    return;
+                }
+                state.playedIds.clear();
+                savePlayedToStorage();
+                renderAll();
+                showToast('플레이 완료 기록을 모두 초기화했습니다.');
+            });
+
+            const jsonFileInput = document.getElementById('jsonFileInput');
+            document.getElementById('loadJsonBtn').addEventListener('click', () => jsonFileInput.click());
+            jsonFileInput.addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const parsed = JSON.parse(String(reader.result));
+                        if (!Array.isArray(parsed) || parsed.length === 0) {
+                            throw new Error('배열 형식의 코스 JSON이 아닙니다.');
+                        }
+                        applyCourseDatabase(parsed, false);
+                        showToast(`총 ${state.rawCourses.length}개 코스 DB를 불러왔습니다!`);
+                    } catch (err) {
+                        showToast('JSON 파일을 읽지 못했습니다: ' + err.message);
+                    } finally {
+                        jsonFileInput.value = '';
+                    }
+                };
+                reader.readAsText(file, 'utf-8');
+            });
+
+            document.getElementById('closeHoleModalBtn').addEventListener('click', closeHoleDetailModal);
+            document.getElementById('holeDetailModal').addEventListener('click', (e) => {
+                if (e.target.id === 'holeDetailModal') closeHoleDetailModal();
+            });
+
+            document.getElementById('closeLightboxBtn').addEventListener('click', closeMapLightbox);
+            document.getElementById('mapLightboxModal').addEventListener('click', (e) => {
+                if (e.target.id === 'mapLightboxModal') closeMapLightbox();
+            });
+            document.getElementById('prevHoleBtn').addEventListener('click', () => {
+                if (state.activeLightboxIndex > 0) {
+                    state.activeLightboxIndex--;
+                    renderLightboxHole();
+                }
+            });
+            document.getElementById('nextHoleBtn').addEventListener('click', () => {
+                const c = state.activeModalCourse;
+                if (c && state.activeLightboxIndex < c.holeDetails.length - 1) {
+                    state.activeLightboxIndex++;
+                    renderLightboxHole();
+                }
+            });
+
+            document.getElementById('openRouletteBtn').addEventListener('click', openRouletteModal);
+            document.getElementById('closeRouletteBtn').addEventListener('click', closeRouletteModal);
+            document.getElementById('spinRouletteBtn').addEventListener('click', spinRoulette);
+            document.getElementById('rouletteModal').addEventListener('click', (e) => {
+                if (e.target.id === 'rouletteModal') closeRouletteModal();
+            });
+
+            document.addEventListener('keydown', (e) => {
+                const lightboxOpen = !document.getElementById('mapLightboxModal').classList.contains('hidden');
+                if (e.key === 'Escape') {
+                    if (lightboxOpen) closeMapLightbox();
+                    else {
+                        closeHoleDetailModal();
+                        closeRouletteModal();
+                    }
+                } else if (lightboxOpen && e.key === 'ArrowLeft') {
+                    if (state.activeLightboxIndex > 0) {
+                        state.activeLightboxIndex--;
+                        renderLightboxHole();
+                    }
+                } else if (lightboxOpen && e.key === 'ArrowRight') {
+                    const c = state.activeModalCourse;
+                    if (c && state.activeLightboxIndex < c.holeDetails.length - 1) {
+                        state.activeLightboxIndex++;
+                        renderLightboxHole();
+                    }
+                }
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadPlayedFromStorage();
+            bindEvents();
+            tryAutoLoadDatabase();
+        });
+    </script>
+</body>
+</html>
