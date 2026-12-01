@@ -1,0 +1,46 @@
+name: Weekly Golfzon Course DB Update
+
+on:
+  schedule:
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+    inputs:
+      ai_batch_limit:
+        description: 'AI 검토할 최대 코스 수 (테스트 시 3~5 권장)'
+        required: false
+        default: '30'
+
+permissions:
+  contents: write
+
+jobs:
+  update-courses:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run weekly course update & AI tagging
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOLFZON_API_KEY: ${{ secrets.GOLFZON_API_KEY }}
+          AI_BATCH_LIMIT: ${{ github.event.inputs.ai_batch_limit || '30' }}
+        run: node update_courses.mjs
+
+      - name: Commit and push updated JSON if changed
+        run: |
+          if git diff --quiet golfzon_courses_detailed.json; then
+            echo "변경 사항이 없어 커밋을 건너뜁니다."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add golfzon_courses_detailed.json
+          git commit -m "chore: weekly golfzon grade average & new courses update ($(date +'%Y-%m-%d'))"
+          git push
