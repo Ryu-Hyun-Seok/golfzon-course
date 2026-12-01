@@ -450,9 +450,9 @@
         };
 
         const DIFF_LEVELS = {
-            easy:   { label: '쉬움',   min: 0,   max: 2.5 },
-            medium: { label: '중간',   min: 2.51, max: 3.5 },
-            hard:   { label: '어려움', min: 3.51, max: 99 }
+            easy:   { label: '쉬움',   min: 0,   max: 1.5 },
+            medium: { label: '중간',   min: 1.51, max: 2.5 },
+            hard:   { label: '어려움', min: 2.51, max: 99 }
         };
 
         const GRADE_DIFF_LEVELS = {
@@ -471,6 +471,127 @@
             { key: '__ARCH_FOREIGN__',      label: '#해외 유명 설계가', isSpecial: false },
             { key: '__ARCH_DOMESTIC__',     label: '#국내 유명 설계가', isSpecial: false }
         ];
+
+        /**
+         * 내장 공식 투어 · 랭킹 · 유명 설계가 매칭 테이블
+         * - JSON의 course.accolade(주간 AI 검토 결과)와 자동 병합되어 표시됩니다.
+         */
+        const BUILTIN_ACCOLADES = [
+            // 해외 메이저 / 세계 100대 / PGA / LPGA / DP월드투어 / 일본 투어
+            { patterns: ['세인트앤드류스', '올드코스', 'st andrews'], tags: ['메이저', 'DP월드투어', '세계 100대'], architect: '올드 톰 모리스', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['페블비치', 'pebble beach'], tags: ['메이저', 'PGA', '세계 100대'], architect: '잭 네빌', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['스파이글래스', 'spyglass'], tags: ['PGA', '세계 100대'], architect: '로버트 트렌트 존스 시니어', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['스패니시 베이', '스패니쉬 베이', 'spanish bay'], tags: ['PGA'], architect: '로버트 트렌트 존스 주니어', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['베스페이지', 'bethpage'], tags: ['메이저', 'PGA', '세계 100대'], architect: 'A.W. 틸링해스트', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['파인허스트', 'pinehurst'], tags: ['메이저', 'PGA', '세계 100대'], architect: '도널드 로스', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['키아와', 'kiawah'], tags: ['메이저', 'PGA', '세계 100대'], architect: '피트 다이', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['소그래스', 'sawgrass'], tags: ['PGA', '세계 100대'], architect: '피트 다이', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['스코츠데일', 'scottsdale'], tags: ['PGA'], architect: '톰 와이스코프', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['하버타운', 'harbour town'], tags: ['PGA', '세계 100대'], architect: '피트 다이', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['토리파인즈', '토리 파인즈', 'torrey pines'], tags: ['메이저', 'PGA'], architect: '윌리엄 벨', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['리비에라', 'riviera'], tags: ['메이저', 'PGA', '세계 100대'], architect: '조지 토마스', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['로열 트룬', '로얄 트룬', 'royal troon'], tags: ['메이저', 'DP월드투어', '세계 100대'], architect: '제임스 브레이드', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['로열 버크데일', '로얄 버크데일', 'royal birkdale'], tags: ['메이저', 'DP월드투어', '세계 100대'], architect: '프레드 호트리', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['카누스티', 'carnoustie'], tags: ['메이저', 'DP월드투어', '세계 100대'], architect: '제임스 브레이드', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['턴베리', 'turnberry'], tags: ['메이저', 'DP월드투어', '세계 100대'], architect: '맥켄지 로스', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['에비앙', 'evian'], tags: ['메이저', 'LPGA', 'DP월드투어'], architect: '카벨 로빈슨', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['미션힐스', 'mission hills'], tags: ['메이저', 'LPGA'], architect: '데즈먼드 뮤어헤드', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['르 골프 나쇼날', '골프 나쇼날', 'le golf national'], tags: ['DP월드투어', '세계 100대'], architect: '위베르 셰노', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['발데라마', 'valderrama'], tags: ['DP월드투어', '세계 100대'], architect: '로버트 트렌트 존스 시니어', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['카팔루아', 'kapalua'], tags: ['PGA'], architect: '빌 쿠어·벤 크렌쇼', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['와이알레이', 'waialae'], tags: ['PGA'], architect: '세스 레이노어', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['마우나케아', 'mauna kea'], tags: ['세계 100대'], architect: '로버트 트렌트 존스 시니어', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['카와나', 'kawana'], tags: ['JLPGA', '세계 100대'], architect: 'C.H. 앨리슨', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['피닉스', '미야자키', 'phoenix country'], tags: ['JGTO'], architect: '다케무라 히데오', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['타이헤이요', '고텐바', 'taiheiyo'], tags: ['JGTO'], architect: '카토 슌스케', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['후지 클래식', '가쓰라', '도메이'], tags: ['JLPGA'], architect: '데즈먼드 뮤어헤드', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['센토사', 'sentosa'], tags: ['LPGA', 'DP월드투어'], architect: '로널드 프림', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['시암', 'siam'], tags: ['LPGA'], architect: '리 슈미트', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['블루캐년', 'blue canyon'], tags: ['DP월드투어'], architect: '카토 요시카즈', architectType: 'foreign', isWorldMaster: false },
+
+            // 국내 대한민국 베스트 / PGA / LPGA / DP월드투어 / KPGA / KLPGA / 유명 설계가
+            { patterns: ['나인브릿지', '클럽 나인브릿지'], exclude: ['해슬리'], tags: ['PGA', 'LPGA', '세계 100대', '대한민국 베스트'], architect: '로널드 프림', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['해슬리 나인브릿지', '해슬리'], tags: ['대한민국 베스트'], architect: '데이비드 데일', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['잭니클라우스', '잭 니클라우스'], tags: ['PGA', 'DP월드투어', 'KPGA', '대한민국 베스트'], architect: '잭 니클라우스', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['안양 CC', '안양CC', '안양 컨트리'], tags: ['대한민국 베스트'], architect: '로버트 트렌트 존스 주니어', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['휘슬링락'], tags: ['대한민국 베스트'], architect: '테드 로빈슨 주니어', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['우정힐스'], tags: ['KPGA', '대한민국 베스트'], architect: '피트 다이', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['웰링턴'], tags: ['대한민국 베스트'], architect: '임상하', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['제이드팰리스'], tags: ['KLPGA', '대한민국 베스트'], architect: '그렉 노먼', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['서원밸리', '서원힐스'], tags: ['LPGA', 'KPGA', 'KLPGA', '대한민국 베스트'], architect: '장정원', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['파인비치'], tags: ['대한민국 베스트'], architect: '개리 로저 베어드', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['세이지우드'], tags: ['대한민국 베스트'], architect: '잭 니클라우스', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['트리니티'], tags: ['대한민국 베스트'], architect: '톰 파지오', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['사우스케이프'], tags: ['대한민국 베스트'], architect: '카일 필립스', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['스카이72', '클럽72'], tags: ['LPGA', 'KPGA', 'KLPGA'], architect: '로버트 트렌트 존스 주니어', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['핀크스'], tags: ['KPGA', 'KLPGA', '대한민국 베스트'], architect: '테드 로빈슨', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['블루헤런'], tags: ['KLPGA'], architect: '김명길', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['블랙스톤'], tags: ['DP월드투어', 'KPGA', 'KLPGA'], architect: '브라이언 코스텔로', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['페럼'], tags: ['KPGA', 'KLPGA'], architect: '피트 다이', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['베어즈베스트'], tags: ['KPGA', 'KLPGA'], architect: '잭 니클라우스', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['에이원'], tags: ['KPGA'], architect: '권동영', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['남서울'], tags: ['KPGA'], architect: '박용선', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['군산'], tags: ['KPGA', 'KLPGA'], architect: '닐 하워스', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['88 CC', '88CC'], tags: ['KLPGA'], architect: '임상하', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['버치힐', '용평'], tags: ['KLPGA'], architect: '로널드 프림', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['하이원'], tags: ['KLPGA'], architect: '권동영', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['라데나'], tags: ['KLPGA'], architect: '송호', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['롯데스카이힐'], tags: ['KLPGA'], architect: '로버트 트렌트 존스 주니어', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['엘리시안'], tags: ['KLPGA'], architect: '송호', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['오라'], tags: ['KLPGA'], architect: '송호', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['사우스스프링스'], tags: ['KLPGA'], architect: '짐 파지오', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['레이크우드'], tags: ['KLPGA'], architect: '송호', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['레인보우힐스'], tags: ['KLPGA'], architect: '로버트 트렌트 존스 주니어', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['오크밸리', '오크힐스'], tags: ['LPGA'], architect: '로버트 트렌트 존스 주니어', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['라비에벨'], tags: ['KPGA', 'KLPGA'], architect: '임상하', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['설해원'], tags: ['KLPGA'], architect: '송호', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['아시아드'], tags: ['LPGA', 'KLPGA'], architect: '페리 다이', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['더헤븐', '아일랜드'], tags: ['KLPGA'], architect: '데이비드 데일', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['베네스트'], tags: ['KPGA'], architect: '잭 니클라우스', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['알펜시아', '트룬'], tags: ['KPGA'], architect: '로버트 트렌트 존스 주니어', architectType: 'foreign', isWorldMaster: true },
+            { patterns: ['블루원'], tags: ['KPGA', 'KLPGA'], architect: '로널드 프림', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['비에이비스타'], tags: [], architect: '임상하', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['해비치'], tags: [], architect: '송호', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['성문안'], tags: ['KLPGA'], architect: '송호', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['정산'], tags: ['KPGA'], architect: '로널드 프림', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['라온'], tags: [], architect: '콜린 몽고메리', architectType: 'foreign', isWorldMaster: false },
+            { patterns: ['골프존카운티 선산', '골프존카운티 구미', '골프존카운티 안성'], tags: ['KPGA'], architect: '송호', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['솔모로', '이스트밸리', '렉스필드', '남촌', '화산'], tags: ['KPGA'], architect: '송호', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['베어크리크', '포천힐스', '몽베르'], tags: ['KPGA', 'KLPGA'], architect: '송호', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['수원 CC', '수원CC', '한양 CC', '한양CC', '뉴코리아'], tags: ['KPGA', 'KLPGA'], architect: '김명길', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['세종필드', '천룡', '동촌', '힐데스하임'], tags: ['KPGA'], architect: '송호', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['마우나오션', '경주신라', '통도'], tags: ['KPGA', 'KLPGA'], architect: '임상하', architectType: 'domestic', isWorldMaster: false },
+            { patterns: ['스카이힐', '사이프러스', '테디밸리'], tags: ['KLPGA'], architect: '김명길', architectType: 'domestic', isWorldMaster: false }
+        ];
+
+        function resolveCourseAccolade(course) {
+            const jsonAcc = course.accolade || {};
+            const nameLower = String(course.name || '').toLowerCase();
+
+            let matched = null;
+            if (course.region !== '가상CC') {
+                for (const rule of BUILTIN_ACCOLADES) {
+                    const hit = rule.patterns.some((p) => nameLower.includes(p.toLowerCase()));
+                    if (!hit) continue;
+                    if (rule.exclude && rule.exclude.some((ex) => nameLower.includes(ex.toLowerCase()))) continue;
+                    matched = rule;
+                    break;
+                }
+            }
+
+            const mergedTags = Array.from(new Set([
+                ...(Array.isArray(matched?.tags) ? matched.tags : []),
+                ...(Array.isArray(jsonAcc.tags) ? jsonAcc.tags : [])
+            ]));
+
+            return {
+                tags: mergedTags,
+                architect: jsonAcc.architect || matched?.architect || '',
+                architectType: jsonAcc.architectType || matched?.architectType || '',
+                isWorldMaster: Boolean(jsonAcc.isWorldMaster || matched?.isWorldMaster),
+                note: jsonAcc.note || ''
+            };
+        }
 
         // Fallback sample courses when golfzon_courses_detailed.json is unavailable
         const SAMPLE_COURSES = [
@@ -507,6 +628,7 @@
             visibleCount: PAGE_SIZE,
             playedIds: new Set(),
             // Computed cache
+            isTenScaleDiff: false,
             analyzedCourses: [],
             filteredCourses: [],
             gradeStats: { avg: 85, sortedHits: [] },
@@ -622,6 +744,15 @@
             const teeMeta = TEE_META[state.selectedTee] || TEE_META.front;
             const gradeCode = state.selectedGrade;
 
+            // Detect whether Golfzon API difficulty is 1~10 scale (half-star units) or 1~5 scale
+            state.isTenScaleDiff = state.courses.some(
+                (c) => Number(c.courseDiff) > 5 || Number(c.greenDiff) > 5
+            );
+            const toStarScale = (val) => {
+                const n = Number(val) || 0;
+                return state.isTenScaleDiff ? (n / 2) : n;
+            };
+
             // 1. Collect valid grade hits for percentile calculation
             const validHits = [];
             for (const c of state.courses) {
@@ -720,6 +851,9 @@
 
                 return {
                     ...course,
+                    accolade: resolveCourseAccolade(course),
+                    _courseStars: toStarScale(course.courseDiff),
+                    _greenStars: toStarScale(course.greenDiff),
                     _analysis: {
                         rawTotal: Math.round(rawTotal),
                         effTotal: Math.round(effTotal),
@@ -773,8 +907,8 @@
         }
 
         function matchesBaseFilters(course, ignore = {}) {
-            if (!ignore.courseDiff && !matchesDiffLevel(course.courseDiff, state.selectedCourseDiffs)) return false;
-            if (!ignore.greenDiff && !matchesDiffLevel(course.greenDiff, state.selectedGreenDiffs)) return false;
+            if (!ignore.courseDiff && !matchesDiffLevel(course._courseStars, state.selectedCourseDiffs)) return false;
+            if (!ignore.greenDiff && !matchesDiffLevel(course._greenStars, state.selectedGreenDiffs)) return false;
             if (!ignore.gradeDiff && !matchesGradeDiffLevel(course._analysis.gradeDiffBucket, state.selectedGradeDiffs)) return false;
             if (!ignore.tags && !matchesTags(course, state.selectedTags)) return false;
             if (!ignore.tier && state.selectedTier !== 'all' && course._analysis.tier !== state.selectedTier) return false;
@@ -917,9 +1051,9 @@
                     </div>
                     <div class="grid grid-cols-3 gap-2">
                         ${renderDiffButtons('course', state.selectedCourseDiffs, {
-                            easy: countByDiff(coursePool, 'courseDiff', 'easy'),
-                            medium: countByDiff(coursePool, 'courseDiff', 'medium'),
-                            hard: countByDiff(coursePool, 'courseDiff', 'hard')
+                            easy: countByDiff(coursePool, '_courseStars', 'easy'),
+                            medium: countByDiff(coursePool, '_courseStars', 'medium'),
+                            hard: countByDiff(coursePool, '_courseStars', 'hard')
                         }, {
                             activeBorder: 'border-rose-600',
                             activeBg: 'bg-rose-50',
@@ -939,9 +1073,9 @@
                     </div>
                     <div class="grid grid-cols-3 gap-2">
                         ${renderDiffButtons('green', state.selectedGreenDiffs, {
-                            easy: countByDiff(greenPool, 'greenDiff', 'easy'),
-                            medium: countByDiff(greenPool, 'greenDiff', 'medium'),
-                            hard: countByDiff(greenPool, 'greenDiff', 'hard')
+                            easy: countByDiff(greenPool, '_greenStars', 'easy'),
+                            medium: countByDiff(greenPool, '_greenStars', 'medium'),
+                            hard: countByDiff(greenPool, '_greenStars', 'hard')
                         }, {
                             activeBorder: 'border-[#005A3C]',
                             activeBg: 'bg-emerald-50',
@@ -982,7 +1116,7 @@
             });
 
             const allKnownTags = new Set(PRIORITY_TAGS);
-            state.courses.forEach((c) => {
+            state.analyzedCourses.forEach((c) => {
                 if (Array.isArray(c.accolade?.tags)) {
                     c.accolade.tags.forEach((t) => allKnownTags.add(t));
                 }
@@ -1216,11 +1350,11 @@
                             <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/70">
                                 <div class="bg-white rounded-lg border border-slate-200/70 px-2.5 py-1.5 flex items-center justify-between">
                                     <span class="text-[11px] font-bold text-slate-600">코스</span>
-                                    <div class="flex items-center gap-0.5">${renderStars(course.courseDiff, 'text-rose-500')}</div>
+                                    <div class="flex items-center gap-0.5">${renderStars(course._courseStars, 'text-rose-500')}</div>
                                 </div>
                                 <div class="bg-white rounded-lg border border-slate-200/70 px-2.5 py-1.5 flex items-center justify-between">
                                     <span class="text-[11px] font-bold text-slate-600">그린</span>
-                                    <div class="flex items-center gap-0.5">${renderStars(course.greenDiff, 'text-emerald-600')}</div>
+                                    <div class="flex items-center gap-0.5">${renderStars(course._greenStars, 'text-emerald-600')}</div>
                                 </div>
                             </div>
                         </div>
