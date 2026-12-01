@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>골프존 비거리 맞춤 코스 추천기</title>
+    <title>골프존 코스 추천</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Pretendard Font -->
@@ -64,37 +64,27 @@
     <header class="bg-emerald-950 text-white sticky top-0 z-30 shadow-md border-b border-emerald-900">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-800/90 border border-emerald-700 flex items-center justify-center shadow-inner shrink-0">
-                    <!-- Golf Flag Icon -->
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
-                        <line x1="4" y1="22" x2="4" y2="15"></line>
+                <div class="h-9 px-2.5 rounded-xl bg-white border border-emerald-200/40 flex items-center justify-center shadow-sm shrink-0" aria-label="GOLFZON 로고">
+                    <!-- GOLFZON Official Style Logo SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 44" class="h-6 w-auto block" role="img" aria-label="GOLFZON">
+                        <!-- Top-right 3 color bars (Orange, Red, Blue) -->
+                        <rect x="131" y="2" width="4.8" height="14.5" rx="0.8" fill="#F39800"/>
+                        <rect x="140.5" y="10.5" width="4.8" height="8.5" rx="0.8" fill="#E6002D"/>
+                        <rect x="149.8" y="5.5" width="4.8" height="17.5" rx="0.8" fill="#0068B7"/>
+                        <!-- GOLFZON Wordmark -->
+                        <text x="2" y="38.5" fill="#002F87" font-family="'Arial Black', 'Pretendard', Arial, sans-serif" font-weight="900" font-size="29.5" letter-spacing="-0.6">G</text>
+                        <text x="26.5" y="38.5" fill="#002F87" font-family="'Arial Black', 'Pretendard', Arial, sans-serif" font-weight="900" font-size="24" letter-spacing="0.4">OLFZON</text>
                     </svg>
                 </div>
-                <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
-                            골프존 비거리 맞춤 코스 추천기
-                        </h1>
-                        <!-- Data Source Status Badge -->
-                        <span id="dbStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-800/90 text-emerald-200 border border-emerald-700/80">
-                            데이터 불러오는 중...
-                        </span>
-                    </div>
-                </div>
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+                    골프존 코스 추천
+                </h1>
             </div>
 
-            <!-- Right Action Buttons: JSON Loader + Roulette -->
+            <!-- Right Action Button: Roulette -->
             <div class="flex items-center gap-2">
-                <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden">
-                <button id="loadJsonBtn" type="button"
-                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-900 hover:bg-emerald-800 text-emerald-100 border border-emerald-700 transition active:scale-95">
-                    <span>📂</span>
-                    <span class="hidden sm:inline">코스 DB(JSON) 불러오기</span>
-                    <span class="sm:hidden">JSON 불러오기</span>
-                </button>
                 <button id="openRouletteBtn" type="button"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-emerald-950 shadow-sm transition active:scale-95 shrink-0">
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-emerald-950 shadow-sm transition active:scale-95 shrink-0 cursor-pointer">
                     <span>🎲</span>
                     <span>랜덤 룰렛</span>
                 </button>
@@ -110,7 +100,7 @@
             <div class="flex items-center gap-2">
                 <span class="text-base">💡</span>
                 <span>
-                    현재 <strong>기본 샘플 20개 코스</strong>로 실행 중입니다. 상단의 <strong>[📂 코스 DB(JSON) 불러오기]</strong> 버튼으로 <code>golfzon_courses_detailed.json</code> 또는 <code>golfzon_courses_all.json</code>을 바로 적용할 수 있습니다.
+                    현재 <strong>기본 샘플 20개 코스</strong>로 실행 중입니다. 같은 폴더에 <code>golfzon_courses_detailed.json</code> 파일이 있으면 자동으로 전체 코스를 불러옵니다.
                 </span>
             </div>
         </section>
@@ -352,7 +342,7 @@
     </footer>
 
     <!-- 18-Hole Detail Modal -->
-    <div id="holeDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
+    <div id="holeDetailModal" class="fixed inset-0 z-[55] hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] shadow-2xl border border-emerald-900/15 overflow-hidden flex flex-col">
             <div class="bg-emerald-950 px-5 py-4 flex items-center justify-between text-white shrink-0">
                 <div>
@@ -374,7 +364,7 @@
     </div>
 
     <!-- Hole Map Image Lightbox Modal -->
-    <div id="mapLightboxModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div id="mapLightboxModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] shadow-2xl border border-emerald-900/20 overflow-hidden flex flex-col">
             <div class="bg-emerald-950 px-4 py-3 flex items-center justify-between gap-2 text-white shrink-0">
                 <span id="lightboxTitle" class="font-bold text-sm truncate">홀 미니맵</span>
@@ -407,12 +397,12 @@
 
     <!-- Random Roulette Recommendation Modal -->
     <div id="rouletteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-emerald-900/15 overflow-hidden text-center">
-            <div class="bg-emerald-950 px-6 py-4 flex items-center justify-between text-white">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] shadow-2xl border border-emerald-900/15 overflow-hidden flex flex-col">
+            <div class="bg-emerald-950 px-6 py-4 flex items-center justify-between text-white shrink-0">
                 <h3 class="font-bold text-base flex items-center gap-2">
                     <span>🎲</span> 오늘의 코스 랜덤 룰렛
                 </h3>
-                <button id="closeRouletteBtn" type="button" class="p-1 rounded-lg hover:bg-white/15 transition" aria-label="닫기">
+                <button id="closeRouletteBtn" type="button" class="p-1 rounded-lg hover:bg-white/15 transition cursor-pointer" aria-label="닫기">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -420,23 +410,24 @@
                 </button>
             </div>
 
-            <div class="p-6 space-y-5">
-                <p class="text-xs sm:text-sm text-slate-500">
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto">
+                <p class="text-xs sm:text-sm text-slate-500 text-center">
                     현재 필터 조건에 맞는 <strong id="roulettePoolCount" class="text-emerald-800">0</strong>개 코스 중 1곳을 추첨합니다.
                 </p>
 
-                <!-- Slot Display Box -->
-                <div class="bg-emerald-50/60 border-2 border-emerald-200 rounded-2xl p-6 min-h-[175px] flex flex-col items-center justify-center space-y-2.5">
-                    <span id="rouletteBadge" class="hidden px-3 py-1 rounded-full text-xs font-bold border"></span>
+                <!-- Slot Display Box (Shown before spin & while spinning) -->
+                <div id="rouletteSlotBox" class="bg-emerald-50/60 border-2 border-emerald-200 rounded-2xl p-6 min-h-[160px] flex flex-col items-center justify-center space-y-2 text-center">
                     <div id="rouletteCourseName" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight break-keep">
                         버튼을 눌러 추첨하세요!
                     </div>
-                    <div id="rouletteCourseMeta" class="text-xs font-semibold text-slate-600"></div>
-                    <div id="rouletteCourseClub" class="text-xs font-bold text-emerald-800"></div>
+                    <div id="rouletteCourseMeta" class="text-xs font-semibold text-slate-500"></div>
                 </div>
 
+                <!-- Full Course Card Result (Identical to main grid card) -->
+                <div id="rouletteResultCard" class="hidden text-left"></div>
+
                 <button id="spinRouletteBtn" type="button"
-                    class="w-full py-3.5 rounded-xl text-sm font-extrabold bg-emerald-800 hover:bg-emerald-900 text-white shadow-sm transition active:scale-95">
+                    class="w-full py-3.5 rounded-xl text-sm font-extrabold bg-emerald-800 hover:bg-emerald-900 text-white shadow-sm transition active:scale-95 cursor-pointer">
                     🎲 룰렛 돌리기
                 </button>
             </div>
@@ -749,6 +740,7 @@
             playedIds: new Set(),
             activeModalCourse: null,
             activeLightboxIndex: 0,
+            activeRouletteCourseId: null,
             rouletteTimer: null,
             toastTimer: null
         };
@@ -1262,79 +1254,205 @@
             const playedBadgeCount = document.getElementById('playedBadgeCount');
             if (playedBadgeCount) playedBadgeCount.textContent = state.playedIds.size;
 
-            const detailedCount = state.analyzedCourses.filter(c => c.isDetailed).length;
-            const dbBadge = document.getElementById('dbStatusBadge');
             const sampleBanner = document.getElementById('sampleNoticeBanner');
-
-            if (state.isSampleMode) {
-                dbBadge.textContent = `샘플 ${state.analyzedCourses.length}개 코스`;
-                sampleBanner.classList.remove('hidden');
-            } else {
-                dbBadge.textContent = detailedCount > 0
-                    ? `전체 DB ${state.analyzedCourses.length}개 로드됨 (18홀 정밀)`
-                    : `전체 DB ${state.analyzedCourses.length}개 로드됨`;
-                sampleBanner.classList.add('hidden');
+            if (sampleBanner) {
+                sampleBanner.classList.toggle('hidden', !state.isSampleMode);
             }
         }
+        function buildCourseCardHtml(c, { isRoulette = false } = {}) {
+            const teeMeta = TEE_OPTIONS[state.selectedTee] || TEE_OPTIONS.front;
+            const cfg = TIER_CONFIG[c.tier];
+            const isPlayed = state.playedIds.has(c.id);
+            const easyPct = Math.round((c.easyCount / c.totalHoles) * 100);
+            const fitPct = Math.round((c.fitCount / c.totalHoles) * 100);
+            const hardPct = Math.max(0, 100 - easyPct - fitPct);
 
-        function renderPurposeAndTags() {
-            const bar = document.getElementById('purposeRecommendBar');
-            const tagBar = document.getElementById('accoladeTagBar');
-            const clearBtn = document.getElementById('clearPurposeBtn');
+            const elevDiffText = (c.isDetailed && state.useElevation && c.elevDiff !== 0)
+                ? `<span class="text-[11px] font-bold ${c.elevDiff > 0 ? 'text-rose-600' : 'text-sky-600'}">(${c.elevDiff > 0 ? '+' : ''}${c.elevDiff}m)</span>`
+                : '';
 
-            const courseDiffPool = state.analyzedCourses.filter(c =>
-                matchesBaseFilters(c, { ignoreCourseDiff: true, ignoreTier: true })
-            );
-            const greenDiffPool = state.analyzedCourses.filter(c =>
-                matchesBaseFilters(c, { ignoreGreenDiff: true, ignoreTier: true })
-            );
+            const accoladeBadges = [
+                ...c.accolade.tags.map(t => `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[10px] font-bold">#${escapeHtml(t)}</span>`),
+                c.accolade.isWorldMaster ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold">👑 거장 설계</span>` : '',
+                c.accolade.architect ? `<span class="text-[10px] font-semibold text-slate-500">✍️ ${escapeHtml(c.accolade.architect)}</span>` : ''
+            ].filter(Boolean).join(' ');
 
-            const renderDiffBox = (type, title, dotColor, selectedVal, pool, field) => {
-                const buttonsHtml = DIFF_LEVELS.map(lv => {
-                    const count = pool.filter(c => matchesDiffLevel(c[field], lv.id)).length;
-                    const isActive = selectedVal === lv.id;
-                    return `
-                        <button type="button" data-diff-type="${type}" data-diff-val="${lv.id}"
-                            class="px-2.5 py-2 rounded-xl border text-center transition cursor-pointer flex items-center justify-center gap-1.5 ${isActive
-                                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                                : 'bg-slate-50/80 hover:bg-slate-100 text-slate-700 border-slate-200'}">
-                            <span class="text-xs font-extrabold">${lv.label}</span>
-                            <span class="text-[11px] font-bold ${isActive ? 'text-slate-300' : 'text-slate-400'}">${count}</span>
-                        </button>
-                    `;
-                }).join('');
+            const accoladeHtml = accoladeBadges
+                ? `<div class="flex flex-wrap items-center gap-1 mt-1.5">${accoladeBadges}</div>`
+                : '';
 
-                return `
-                    <div class="bg-white rounded-xl border border-slate-200/90 p-3 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full ${dotColor}"></span>
-                                ${title}
-                            </span>
-                            ${selectedVal !== 'all'
-                                ? `<button type="button" data-diff-type="${type}" data-diff-val="all" class="text-[11px] font-bold text-slate-400 hover:text-slate-700 underline cursor-pointer">전체</button>`
-                                : `<span class="text-[11px] font-medium text-slate-400">전체</span>`}
+            return `
+                <article class="${isRoulette ? '' : 'course-card '}bg-white rounded-2xl border ${isPlayed ? 'border-emerald-300 bg-emerald-50/20' : 'border-emerald-900/15'} shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-4">
+                    <div class="space-y-3.5">
+                        <!-- Card Top: Tier Badge, Region, Played Toggle -->
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border shrink-0 ${cfg.badgeClass}">
+                                    ${cfg.icon} ${cfg.shortLabel}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 truncate">
+                                    ${escapeHtml(c.region || '기타')}
+                                </span>
+                            </div>
+                            <button type="button" data-toggle-played="${escapeHtml(c.id)}"
+                                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition shrink-0 cursor-pointer ${isPlayed
+                                    ? 'bg-emerald-700 text-white border-emerald-700'
+                                    : 'bg-white hover:bg-slate-50 text-slate-500 border-slate-200'}">
+                                ${isPlayed ? '✓ 완료됨' : '+ 완료 체크'}
+                            </button>
                         </div>
-                        <div class="grid grid-cols-3 gap-1.5">
-                            ${buttonsHtml}
+
+                        <!-- Course Title & Accolades -->
+                        <div class="flex items-start gap-3">
+                            ${renderCourseThumbnail(c, 'w-16 h-16')}
+                            <div class="flex-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <h3 class="text-base font-extrabold text-slate-900 leading-snug tracking-tight">
+                                        ${escapeHtml(c.name)}
+                                    </h3>
+                                    ${c.gradeStats && c.gradeStats.slopeTag
+                                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${c.gradeStats.slopeTag === '초보 함정형' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-sky-50 text-sky-700 border-sky-200'}">${c.gradeStats.slopeTag === '초보 함정형' ? '⚠️ 초보 함정형' : '🌱 초보 친화형'}</span>`
+                                        : ''}
+                                </div>
+                                ${accoladeHtml}
+                            </div>
+                        </div>
+
+                        <!-- Distance & Official Golfzon Star Difficulty Box -->
+                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
+                                <div>
+                                    <div class="text-[10px] font-semibold text-slate-400">${teeMeta.label} 체감 전장</div>
+                                    <div class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">${c.effTotal.toLocaleString()}m ${elevDiffText}</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-[10px] font-semibold text-slate-400">Par / 홀수</div>
+                                    <div class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">P${c.par || 72} · ${c.holes || 18}H</div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-[11px]">
+                                <div class="flex items-center justify-between gap-1 bg-white rounded-lg px-2.5 py-1.5 border border-slate-200/80">
+                                    <span class="font-extrabold text-slate-800 shrink-0">코스</span>
+                                    ${renderStarRating(c.courseDiff, '#ef4444')}
+                                </div>
+                                <div class="flex items-center justify-between gap-1 bg-white rounded-lg px-2.5 py-1.5 border border-slate-200/80">
+                                    <span class="font-extrabold text-slate-800 shrink-0">그린</span>
+                                    ${renderStarRating(c.greenDiff, '#16a34a')}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Golfzon Grade Relative Difficulty Box -->
+                        ${c.gradeStats ? `
+                        <div class="rounded-xl border border-amber-300/80 bg-amber-50/75 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="font-extrabold text-amber-950 shrink-0">${escapeHtml(c.gradeStats.gradeName)} 평균</span>
+                                <strong class="text-slate-950 font-black">${c.gradeStats.myHit}타</strong>
+                                <span class="text-[11px] font-extrabold ${c.gradeStats.diff > 0 ? 'text-rose-600' : (c.gradeStats.diff < 0 ? 'text-emerald-700' : 'text-amber-800')}">(${c.gradeStats.diff > 0 ? '+' : ''}${c.gradeStats.diff.toFixed(1)}타)</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${c.gradeStats.badgeClass}">${c.gradeStats.badgeText}</span>
+                            </div>
+                        </div>` : ''}
+
+                        <!-- GIR Progress Bar -->
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-bold text-slate-700">레귤러 온(GIR) 가능</span>
+                                <span class="font-extrabold text-emerald-800">${c.girCount}/${c.totalHoles}홀 (${c.girRate}%)</span>
+                            </div>
+                            <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
+                                <div class="bg-emerald-500 h-full" style="width:${easyPct}%"></div>
+                                <div class="bg-blue-500 h-full" style="width:${fitPct}%"></div>
+                                <div class="bg-orange-400 h-full" style="width:${hardPct}%"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                                <span class="text-emerald-700">쉬움 ${c.easyCount}홀</span>
+                                <span class="text-blue-700">적정 ${c.fitCount}홀</span>
+                                <span class="text-orange-600">어려움 ${c.hardCount}홀</span>
+                            </div>
                         </div>
                     </div>
-                `;
-            };
 
-            bar.innerHTML =
-                renderDiffBox('course', '코스 난이도', 'bg-rose-500', state.selectedCourseDiff, courseDiffPool, 'courseDiff') +
-                renderDiffBox('green', '그린 난이도', 'bg-emerald-600', state.selectedGreenDiff, greenDiffPool, 'greenDiff');
+                    <!-- Card Bottom: Par Averages & 18-Hole Detail Button -->
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <div class="text-[11px] font-semibold text-slate-500 space-x-1.5">
+                            <span>P3 <strong class="text-slate-700">${c.p3Avg}m</strong></span>
+                            <span>·</span>
+                            <span>P4 <strong class="text-slate-700">${c.p4Avg}m</strong></span>
+                            <span>·</span>
+                            <span>P5 <strong class="text-slate-700">${c.p5Avg}m</strong></span>
+                        </div>
+                        ${c.isDetailed
+                            ? `<button type="button" data-open-detail="${escapeHtml(c.id)}"
+                                class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white transition active:scale-95 shrink-0 cursor-pointer">
+                                18홀 상세
+                               </button>`
+                            : `<span class="text-[11px] font-semibold text-slate-400">추정치</span>`
+                        }
+                    </div>
+                </article>
+            `;
+        }
 
-            bar.querySelectorAll('[data-diff-type]').forEach(btn => {
+        function bindCourseCardEvents(container) {
+            if (!container) return;
+            container.querySelectorAll('[data-toggle-played]').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const type = btn.dataset.diffType;
-                    const val = btn.dataset.diffVal;
-                    if (type === 'course') {
-                        state.selectedCourseDiff = (val === 'all' || state.selectedCourseDiff === val) ? 'all' : val;
+                    const id = btn.dataset.togglePlayed;
+                    if (state.playedIds.has(id)) {
+                        state.playedIds.delete(id);
+                        showToast('플레이 완료 체크를 해제했습니다.');
                     } else {
-                        state.selectedGreenDiff = (val === 'all' || state.selectedGreenDiff === val) ? 'all' : val;
+                        state.playedIds.add(id);
+                        showToast('플레이 완료로 기록했습니다!');
                     }
+                    savePlayedToStorage();
+                    renderAll();
+                    renderRouletteResultCard();
+                });
+            });
+
+            container.querySelectorAll('[data-open-detail]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.openDetail;
+                    const course = state.analyzedCourses.find(item => item.id === id);
+                    if (course) openHoleDetailModal(course);
+                });
+            });
+        }
+
+        function renderCourseGrid() {
+            const list = getFilteredAndSortedCourses();
+            const grid = document.getElementById('courseGrid');
+            const emptyState = document.getElementById('emptyState');
+            const showMoreContainer = document.getElementById('showMoreContainer');
+            const showMoreText = document.getElementById('showMoreText');
+            const resultCount = document.getElementById('resultCount');
+
+            resultCount.textContent = list.length.toLocaleString();
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                showMoreContainer.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            const sliced = list.slice(0, state.visibleLimit);
+
+            grid.innerHTML = sliced.map(c => buildCourseCardHtml(c)).join('');
+
+            if (list.length > state.visibleLimit) {
+                showMoreContainer.classList.remove('hidden');
+                showMoreText.textContent = `코스 더 보기 (${sliced.length} / ${list.length}개 표시 중)`;
+            } else {
+                showMoreContainer.classList.add('hidden');
+            }
+
+            bindCourseCardEvents(grid);
+        }
                     state.visibleLimit = PAGE_SIZE;
                     renderAll();
                 });
@@ -1776,30 +1894,33 @@
             img.dataset.rawMapPath = h.rawMapPath || '';
             img.dataset.cdnIdx = String(Math.max(0, MAP_CDN_CANDIDATES.indexOf(activeMapCdnBase)));
             img.onerror = () => handleMapImgError(img);
-            img.onload = () => handleMapImgLoad(img);
-            img.src = buildMapUrl(h.rawMapPath);
-            img.alt = `${course.name} ${h.holeNo}번 홀 미니맵`;
-            document.getElementById('lightboxMeta').textContent =
-                `${teeMeta.label} 체감 ${h.effDist}m (표기 ${h.rawDist}m · ${elevLabel}) · ${h.secondText} · ${stLabel}`;
+        function renderRouletteResultCard() {
+            const modal = document.getElementById('rouletteModal');
+            const slotBox = document.getElementById('rouletteSlotBox');
+            const resultCardEl = document.getElementById('rouletteResultCard');
+            if (!modal || modal.classList.contains('hidden') || !state.activeRouletteCourseId) return;
 
-            document.getElementById('prevHoleBtn').disabled = idx <= 0;
-            document.getElementById('nextHoleBtn').disabled = idx >= course.holeDetails.length - 1;
-        }
+            const course = state.analyzedCourses.find(item => item.id === state.activeRouletteCourseId);
+            if (!course) return;
 
-        function closeMapLightbox() {
-            const modal = document.getElementById('mapLightboxModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            slotBox.classList.add('hidden');
+            resultCardEl.innerHTML = buildCourseCardHtml(course, { isRoulette: true });
+            resultCardEl.classList.remove('hidden');
+            bindCourseCardEvents(resultCardEl);
         }
 
         function openRouletteModal() {
             const pool = getFilteredAndSortedCourses();
+            state.activeRouletteCourseId = null;
+
             document.getElementById('roulettePoolCount').textContent = pool.length;
-            document.getElementById('rouletteBadge').classList.add('hidden');
+            document.getElementById('rouletteSlotBox').classList.remove('hidden');
+            document.getElementById('rouletteResultCard').classList.add('hidden');
+            document.getElementById('rouletteResultCard').innerHTML = '';
             document.getElementById('rouletteCourseName').textContent = pool.length > 0 ? '버튼을 눌러 추첨하세요!' : '추첨할 코스가 없습니다.';
             document.getElementById('rouletteCourseMeta').textContent = '';
-            document.getElementById('rouletteCourseClub').textContent = '';
             document.getElementById('spinRouletteBtn').disabled = pool.length === 0;
+            document.getElementById('spinRouletteBtn').textContent = '🎲 룰렛 돌리기';
 
             const modal = document.getElementById('rouletteModal');
             modal.classList.remove('hidden');
@@ -1808,6 +1929,7 @@
 
         function closeRouletteModal() {
             clearInterval(state.rouletteTimer);
+            state.activeRouletteCourseId = null;
             const modal = document.getElementById('rouletteModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
@@ -1818,16 +1940,19 @@
             if (pool.length === 0) return;
 
             clearInterval(state.rouletteTimer);
+            state.activeRouletteCourseId = null;
+
             const spinBtn = document.getElementById('spinRouletteBtn');
+            const slotBox = document.getElementById('rouletteSlotBox');
+            const resultCardEl = document.getElementById('rouletteResultCard');
             const nameEl = document.getElementById('rouletteCourseName');
             const metaEl = document.getElementById('rouletteCourseMeta');
-            const clubEl = document.getElementById('rouletteCourseClub');
-            const badgeEl = document.getElementById('rouletteBadge');
 
             spinBtn.disabled = true;
-            badgeEl.classList.add('hidden');
+            resultCardEl.classList.add('hidden');
+            resultCardEl.innerHTML = '';
+            slotBox.classList.remove('hidden');
             metaEl.textContent = '추첨 중...';
-            clubEl.textContent = '';
 
             let ticks = 0;
             const totalTicks = 18;
@@ -1838,16 +1963,9 @@
                 if (ticks >= totalTicks) {
                     clearInterval(state.rouletteTimer);
                     const picked = pool[Math.floor(Math.random() * pool.length)];
-                    const cfg = TIER_CONFIG[picked.tier];
-                    const teeMeta = TEE_OPTIONS[state.selectedTee] || TEE_OPTIONS.front;
-
-                    badgeEl.className = `px-3 py-1 rounded-full text-xs font-extrabold border ${cfg.badgeClass}`;
-                    badgeEl.textContent = `${cfg.icon} ${cfg.label}`;
-                    badgeEl.classList.remove('hidden');
-
-                    nameEl.textContent = picked.name;
-                    metaEl.textContent = `${picked.region || ''} · ${teeMeta.label} 체감 ${picked.effTotal.toLocaleString()}m · 난이도 ${picked.courseDiff}/${picked.greenDiff}`;
-                    clubEl.textContent = `GIR 가능 ${picked.girCount}/${picked.totalHoles}홀 (${picked.girRate}%)${picked.accolade.architect ? ' · ✍️ ' + picked.accolade.architect : ''}`;
+                    state.activeRouletteCourseId = picked.id;
+                    renderRouletteResultCard();
+                    spinBtn.textContent = '🎲 다시 돌리기';
                     spinBtn.disabled = false;
                 }
             }, 65);
@@ -1995,30 +2113,8 @@
                 state.playedIds.clear();
                 savePlayedToStorage();
                 renderAll();
+                renderRouletteResultCard();
                 showToast('플레이 완료 기록을 모두 초기화했습니다.');
-            });
-
-            const jsonFileInput = document.getElementById('jsonFileInput');
-            document.getElementById('loadJsonBtn').addEventListener('click', () => jsonFileInput.click());
-            jsonFileInput.addEventListener('change', (e) => {
-                const file = e.target.files && e.target.files[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => {
-                    try {
-                        const parsed = JSON.parse(String(reader.result));
-                        if (!Array.isArray(parsed) || parsed.length === 0) {
-                            throw new Error('배열 형식의 코스 JSON이 아닙니다.');
-                        }
-                        applyCourseDatabase(parsed, false);
-                        showToast(`총 ${state.rawCourses.length}개 코스 DB를 불러왔습니다!`);
-                    } catch (err) {
-                        showToast('JSON 파일을 읽지 못했습니다: ' + err.message);
-                    } finally {
-                        jsonFileInput.value = '';
-                    }
-                };
-                reader.readAsText(file, 'utf-8');
             });
 
             document.getElementById('closeHoleModalBtn').addEventListener('click', closeHoleDetailModal);
