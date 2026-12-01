@@ -292,6 +292,7 @@
                     <div class="flex items-center gap-1.5">
                         <select id="sortSelect"
                             class="px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/30">
+                            <option value="latest" selected>최신순</option>
                             <option value="gir">레귤러 온(GIR)</option>
                             <option value="gradeHit">내 등급 평균 타수</option>
                             <option value="courseDiff">코스 난이도</option>
@@ -623,7 +624,7 @@
             selectedRegion: 'all',
             searchQuery: '',
             hidePlayed: false,
-            sortBy: 'gir',
+            sortBy: 'latest',
             sortOrder: 'desc',
             visibleCount: PAGE_SIZE,
             playedIds: new Set(),
@@ -767,7 +768,7 @@
             state.gradeStats = { avg: gradeAvgMean, sortedHits: validHits };
 
             // 2. Analyze each course
-            state.analyzedCourses = state.courses.map((course) => {
+            state.analyzedCourses = state.courses.map((course, courseIdx) => {
                 const holes = ensureHoleData(course).slice(0, 18);
                 let rawTotal = 0;
                 let effTotal = 0;
@@ -852,6 +853,7 @@
                 return {
                     ...course,
                     accolade: resolveCourseAccolade(course),
+                    _latestIdx: courseIdx,
                     _courseStars: toStarScale(course.courseDiff),
                     _greenStars: toStarScale(course.greenDiff),
                     _analysis: {
@@ -940,6 +942,9 @@
             const dir = state.sortOrder === 'desc' ? -1 : 1;
 
             list.sort((a, b) => {
+                if (state.sortBy === 'latest') {
+                    return (b._latestIdx - a._latestIdx) * dir;
+                }
                 if (state.sortBy === 'gir') {
                     const diff = (a._analysis.girRate - b._analysis.girRate) * dir;
                     if (diff !== 0) return diff;
