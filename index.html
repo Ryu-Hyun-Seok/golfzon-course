@@ -1259,6 +1259,208 @@
                 sampleBanner.classList.toggle('hidden', !state.isSampleMode);
             }
         }
+
+        function renderPurposeAndTags() {
+            const purposeBar = document.getElementById('purposeRecommendBar');
+            const tagBar = document.getElementById('accoladeTagBar');
+            const clearBtn = document.getElementById('clearPurposeBtn');
+            if (!purposeBar || !tagBar || !clearBtn) return;
+
+            const courseDiffPool = state.analyzedCourses.filter(c =>
+                matchesBaseFilters(c, { ignoreCourseDiff: true, ignoreTier: true })
+            );
+            const greenDiffPool = state.analyzedCourses.filter(c =>
+                matchesBaseFilters(c, { ignoreGreenDiff: true, ignoreTier: true })
+            );
+
+            const renderDiffCard = ({ title, dotClass, pool, selected, dataAttr, activeBtnClass, scoreKey }) => `
+                <div class="bg-white rounded-xl border border-slate-200/90 p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full ${dotClass}"></span>
+                            <span>${title}</span>
+                        </span>
+                        <button type="button" ${dataAttr}="all"
+                            class="text-[11px] font-bold transition cursor-pointer ${selected === 'all' ? 'text-slate-900 underline' : 'text-slate-400 hover:text-slate-700'}">
+                            전체
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        ${DIFF_LEVELS.map(lv => {
+                            const cnt = pool.filter(c => matchesDiffLevel(c[scoreKey], lv.id)).length;
+                            const isActive = selected === lv.id;
+                            return `
+                                <button type="button" ${dataAttr}="${lv.id}"
+                                    class="px-2.5 py-2 rounded-xl border text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 ${isActive
+                                        ? activeBtnClass
+                                        : 'bg-slate-50/70 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+                                    <span>${lv.label}</span>
+                                    <span class="text-[11px] ${isActive ? 'opacity-90' : 'text-slate-400 font-bold'}">${cnt}</span>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+
+            purposeBar.innerHTML =
+                renderDiffCard({
+                    title: '코스 난이도',
+                    dotClass: 'bg-rose-500',
+                    pool: courseDiffPool,
+                    selected: state.selectedCourseDiff,
+                    dataAttr: 'data-course-diff',
+                    activeBtnClass: 'bg-rose-600 text-white border-rose-600 shadow-sm',
+                    scoreKey: 'courseDiff'
+                }) +
+                renderDiffCard({
+                    title: '그린 난이도',
+                    dotClass: 'bg-emerald-600',
+                    pool: greenDiffPool,
+                    selected: state.selectedGreenDiff,
+                    dataAttr: 'data-green-diff',
+                    activeBtnClass: 'bg-emerald-700 text-white border-emerald-700 shadow-sm',
+                    scoreKey: 'greenDiff'
+                });
+
+            purposeBar.querySelectorAll('[data-course-diff]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const val = btn.dataset.courseDiff;
+                    state.selectedCourseDiff = (val === 'all' || state.selectedCourseDiff === val) ? 'all' : val;
+                    state.visibleLimit = PAGE_SIZE;
+                    renderAll();
+                });
+            });
+
+            purposeBar.querySelectorAll('[data-green-diff]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const val = btn.dataset.greenDiff;
+                    state.selectedGreenDiff = (val === 'all' || state.selectedGreenDiff === val) ? 'all' : val;
+                    state.visibleLimit = PAGE_SIZE;
+                    renderAll();
+                });
+            });
+
+            const basePoolForTags = state.analyzedCourses.filter(c =>
+                matchesBaseFilters(c, { ignoreTag: true, ignoreTier: true })
+            );
+            const allFilterTags = getAvailableFilterTags();
+            const allTagActive = state.selectedTags.size === 0;
+            const tagChipsHtml = [
+                `<button type="button" data-tag="all" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition cursor-pointer ${allTagActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">전체 태그</button>`,
+                ...allFilterTags.map(tag => {
+                    const cnt = basePoolForTags.filter(c => matchesAccoladeTag(c, tag)).length;
+                    const active = state.selectedTags.has(tag);
+                    const isMaster = tag === '세계적인 거장 설계';
+                    const activeCls = isMaster
+                        ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-sm'
+                        : 'bg-emerald-800 text-white border-emerald-800 shadow-sm';
+                    const idleCls = isMaster
+                        ? 'bg-amber-50/70 text-amber-900 border-amber-200 hover:bg-amber-100'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50 hover:border-emerald-300';
+                    return `<button type="button" data-tag="${escapeHtml(tag)}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${active ? activeCls : idleCls}">${isMaster ? '👑 ' : '#'}${escapeHtml(tag)} <span class="opacity-70 ml-0.5">${cnt}</span></button>`;
+                })
+            ].join('');
+
+            tagBar.innerHTML = tagChipsHtml;
+            tagBar.querySelectorAll('[data-tag]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tag = btn.dataset.tag;
+                    if (tag === 'all') {
+                        state.selectedTags.clear();
+                    } else if (state.selectedTags.has(tag)) {
+                        state.selectedTags.delete(tag);
+                    } else {
+                        state.selectedTags.add(tag);
+                    }
+                    state.visibleLimit = PAGE_SIZE;
+                    renderAll();
+                });
+            });
+
+            const hasSelection = state.selectedCourseDiff !== 'all' || state.selectedGreenDiff !== 'all' || state.selectedTags.size > 0;
+            clearBtn.classList.toggle('hidden', !hasSelection);
+        }
+
+        function renderTierTabs() {
+            const container = document.getElementById('tierFilterTabs');
+            const pool = state.analyzedCourses.filter(c => matchesBaseFilters(c, { ignoreTier: true }));
+            const total = pool.length;
+            const counts = {
+                all: total,
+                easy: pool.filter(c => c.tier === 'easy').length,
+                fit: pool.filter(c => c.tier === 'fit').length,
+                hard: pool.filter(c => c.tier === 'hard').length
+            };
+            const pct = (n) => total > 0 ? Math.round((n / total) * 100) : 0;
+
+            const items = [
+                {
+                    key: 'all',
+                    icon: '',
+                    title: '전체',
+                    desc: '조건에 맞는 모든 코스 보기',
+                    countText: `${counts.all}개`,
+                    activeClass: 'bg-emerald-950 text-white border-emerald-950 shadow-sm ring-2 ring-emerald-700/30',
+                    descActiveClass: 'text-emerald-200/90'
+                },
+                {
+                    key: 'easy',
+                    icon: TIER_CONFIG.easy.icon,
+                    title: TIER_CONFIG.easy.shortLabel,
+                    desc: TIER_CONFIG.easy.desc,
+                    countText: `${counts.easy}개 · ${pct(counts.easy)}%`,
+                    activeClass: TIER_CONFIG.easy.cardActive + ' text-emerald-950',
+                    descActiveClass: 'text-emerald-800/80'
+                },
+                {
+                    key: 'fit',
+                    icon: TIER_CONFIG.fit.icon,
+                    title: TIER_CONFIG.fit.shortLabel,
+                    desc: TIER_CONFIG.fit.desc,
+                    countText: `${counts.fit}개 · ${pct(counts.fit)}%`,
+                    activeClass: TIER_CONFIG.fit.cardActive + ' text-blue-950',
+                    descActiveClass: 'text-blue-800/80'
+                },
+                {
+                    key: 'hard',
+                    icon: TIER_CONFIG.hard.icon,
+                    title: TIER_CONFIG.hard.shortLabel,
+                    desc: TIER_CONFIG.hard.desc,
+                    countText: `${counts.hard}개 · ${pct(counts.hard)}%`,
+                    activeClass: TIER_CONFIG.hard.cardActive + ' text-orange-950',
+                    descActiveClass: 'text-orange-800/80'
+                }
+            ];
+
+            container.innerHTML = items.map(item => {
+                const isActive = state.selectedTier === item.key;
+                return `
+                    <button type="button" data-tier="${item.key}"
+                        class="text-left p-3 rounded-xl border transition cursor-pointer flex flex-col justify-between gap-1 ${isActive
+                            ? item.activeClass
+                            : 'bg-slate-50/70 hover:bg-emerald-50/50 text-slate-800 border-slate-200 hover:border-emerald-300'}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+                                ${item.icon ? `<span>${item.icon}</span>` : ''}
+                                <span>${item.title}</span>
+                            </span>
+                            <span class="text-[11px] font-extrabold ${isActive ? '' : 'text-emerald-800'}">${item.countText}</span>
+                        </div>
+                        <p class="text-[11px] leading-snug ${isActive ? item.descActiveClass : 'text-slate-500'}">${item.desc}</p>
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('[data-tier]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.selectedTier = btn.dataset.tier;
+                    state.visibleLimit = PAGE_SIZE;
+                    renderAll();
+                });
+            });
+        }
+
         function buildCourseCardHtml(c, { isRoulette = false } = {}) {
             const teeMeta = TEE_OPTIONS[state.selectedTee] || TEE_OPTIONS.front;
             const cfg = TIER_CONFIG[c.tier];
@@ -1453,317 +1655,6 @@
 
             bindCourseCardEvents(grid);
         }
-                    state.visibleLimit = PAGE_SIZE;
-                    renderAll();
-                });
-            });
-
-            const basePoolForTags = state.analyzedCourses.filter(c =>
-                matchesBaseFilters(c, { ignoreTag: true, ignoreTier: true })
-            );
-            const allFilterTags = getAvailableFilterTags();
-            const allTagActive = state.selectedTags.size === 0;
-            const tagChipsHtml = [
-                `<button type="button" data-tag="all" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition cursor-pointer ${allTagActive ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">전체 태그</button>`,
-                ...allFilterTags.map(tag => {
-                    const cnt = basePoolForTags.filter(c => matchesAccoladeTag(c, tag)).length;
-                    const active = state.selectedTags.has(tag);
-                    const isMaster = tag === '세계적인 거장 설계';
-                    const activeCls = isMaster
-                        ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-sm'
-                        : 'bg-emerald-800 text-white border-emerald-800 shadow-sm';
-                    const idleCls = isMaster
-                        ? 'bg-amber-50/70 text-amber-900 border-amber-200 hover:bg-amber-100'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50 hover:border-emerald-300';
-                    return `<button type="button" data-tag="${escapeHtml(tag)}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${active ? activeCls : idleCls}">${isMaster ? '👑 ' : '#'}${escapeHtml(tag)} <span class="opacity-70 ml-0.5">${cnt}</span></button>`;
-                })
-            ].join('');
-
-            tagBar.innerHTML = tagChipsHtml;
-            tagBar.querySelectorAll('[data-tag]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const tag = btn.dataset.tag;
-                    if (tag === 'all') {
-                        state.selectedTags.clear();
-                    } else if (state.selectedTags.has(tag)) {
-                        state.selectedTags.delete(tag);
-                    } else {
-                        state.selectedTags.add(tag);
-                    }
-                    state.visibleLimit = PAGE_SIZE;
-                    renderAll();
-                });
-            });
-
-            const hasSelection = state.selectedCourseDiff !== 'all' || state.selectedGreenDiff !== 'all' || state.selectedTags.size > 0;
-            clearBtn.classList.toggle('hidden', !hasSelection);
-        }
-
-        function renderTierTabs() {
-            const container = document.getElementById('tierFilterTabs');
-            const pool = state.analyzedCourses.filter(c => matchesBaseFilters(c, { ignoreTier: true }));
-            const total = pool.length;
-            const counts = {
-                all: total,
-                easy: pool.filter(c => c.tier === 'easy').length,
-                fit: pool.filter(c => c.tier === 'fit').length,
-                hard: pool.filter(c => c.tier === 'hard').length
-            };
-            const pct = (n) => total > 0 ? Math.round((n / total) * 100) : 0;
-
-            const items = [
-                {
-                    key: 'all',
-                    icon: '',
-                    title: '전체',
-                    desc: '조건에 맞는 모든 코스 보기',
-                    countText: `${counts.all}개`,
-                    activeClass: 'bg-emerald-950 text-white border-emerald-950 shadow-sm ring-2 ring-emerald-700/30',
-                    descActiveClass: 'text-emerald-200/90'
-                },
-                {
-                    key: 'easy',
-                    icon: TIER_CONFIG.easy.icon,
-                    title: TIER_CONFIG.easy.shortLabel,
-                    desc: TIER_CONFIG.easy.desc,
-                    countText: `${counts.easy}개 · ${pct(counts.easy)}%`,
-                    activeClass: TIER_CONFIG.easy.cardActive + ' text-emerald-950',
-                    descActiveClass: 'text-emerald-800/80'
-                },
-                {
-                    key: 'fit',
-                    icon: TIER_CONFIG.fit.icon,
-                    title: TIER_CONFIG.fit.shortLabel,
-                    desc: TIER_CONFIG.fit.desc,
-                    countText: `${counts.fit}개 · ${pct(counts.fit)}%`,
-                    activeClass: TIER_CONFIG.fit.cardActive + ' text-blue-950',
-                    descActiveClass: 'text-blue-800/80'
-                },
-                {
-                    key: 'hard',
-                    icon: TIER_CONFIG.hard.icon,
-                    title: TIER_CONFIG.hard.shortLabel,
-                    desc: TIER_CONFIG.hard.desc,
-                    countText: `${counts.hard}개 · ${pct(counts.hard)}%`,
-                    activeClass: TIER_CONFIG.hard.cardActive + ' text-orange-950',
-                    descActiveClass: 'text-orange-800/80'
-                }
-            ];
-
-            container.innerHTML = items.map(item => {
-                const isActive = state.selectedTier === item.key;
-                return `
-                    <button type="button" data-tier="${item.key}"
-                        class="text-left p-3 rounded-xl border transition cursor-pointer flex flex-col justify-between gap-1 ${isActive
-                            ? item.activeClass
-                            : 'bg-slate-50/70 hover:bg-emerald-50/50 text-slate-800 border-slate-200 hover:border-emerald-300'}">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
-                                ${item.icon ? `<span>${item.icon}</span>` : ''}
-                                <span>${item.title}</span>
-                            </span>
-                            <span class="text-[11px] font-extrabold ${isActive ? '' : 'text-emerald-800'}">${item.countText}</span>
-                        </div>
-                        <p class="text-[11px] leading-snug ${isActive ? item.descActiveClass : 'text-slate-500'}">${item.desc}</p>
-                    </button>
-                `;
-            }).join('');
-
-            container.querySelectorAll('[data-tier]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    state.selectedTier = btn.dataset.tier;
-                    state.visibleLimit = PAGE_SIZE;
-                    renderAll();
-                });
-            });
-        }
-
-        function renderCourseGrid() {
-            const list = getFilteredAndSortedCourses();
-            const grid = document.getElementById('courseGrid');
-            const emptyState = document.getElementById('emptyState');
-            const showMoreContainer = document.getElementById('showMoreContainer');
-            const showMoreText = document.getElementById('showMoreText');
-            const resultCount = document.getElementById('resultCount');
-            const teeMeta = TEE_OPTIONS[state.selectedTee] || TEE_OPTIONS.front;
-
-            resultCount.textContent = list.length.toLocaleString();
-
-            if (list.length === 0) {
-                grid.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                showMoreContainer.classList.add('hidden');
-                return;
-            }
-
-            emptyState.classList.add('hidden');
-            const sliced = list.slice(0, state.visibleLimit);
-
-            grid.innerHTML = sliced.map(c => {
-                const cfg = TIER_CONFIG[c.tier];
-                const isPlayed = state.playedIds.has(c.id);
-                const easyPct = Math.round((c.easyCount / c.totalHoles) * 100);
-                const fitPct = Math.round((c.fitCount / c.totalHoles) * 100);
-                const hardPct = Math.max(0, 100 - easyPct - fitPct);
-
-                const elevDiffText = (c.isDetailed && state.useElevation && c.elevDiff !== 0)
-                    ? `<span class="text-[11px] font-bold ${c.elevDiff > 0 ? 'text-rose-600' : 'text-sky-600'}">(${c.elevDiff > 0 ? '+' : ''}${c.elevDiff}m)</span>`
-                    : '';
-
-                const accoladeBadges = [
-                    ...c.accolade.tags.map(t => `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[10px] font-bold">#${escapeHtml(t)}</span>`),
-                    c.accolade.isWorldMaster ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold">👑 거장 설계</span>` : '',
-                    c.accolade.architect ? `<span class="text-[10px] font-semibold text-slate-500">✍️ ${escapeHtml(c.accolade.architect)}</span>` : ''
-                ].filter(Boolean).join(' ');
-
-                const accoladeHtml = accoladeBadges
-                    ? `<div class="flex flex-wrap items-center gap-1 mt-1.5">${accoladeBadges}</div>`
-                    : '';
-
-                return `
-                    <article class="course-card bg-white rounded-2xl border ${isPlayed ? 'border-emerald-300 bg-emerald-50/20' : 'border-emerald-900/10'} shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-4">
-                        <div class="space-y-3.5">
-                            <!-- Card Top: Tier Badge, Region, Played Toggle -->
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-1.5 min-w-0">
-                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border shrink-0 ${cfg.badgeClass}">
-                                        ${cfg.icon} ${cfg.shortLabel}
-                                    </span>
-                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 truncate">
-                                        ${escapeHtml(c.region || '기타')}
-                                    </span>
-                                </div>
-                                <button type="button" data-toggle-played="${escapeHtml(c.id)}"
-                                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition shrink-0 cursor-pointer ${isPlayed
-                                        ? 'bg-emerald-700 text-white border-emerald-700'
-                                        : 'bg-white hover:bg-slate-50 text-slate-500 border-slate-200'}">
-                                    ${isPlayed ? '✓ 완료됨' : '+ 완료 체크'}
-                                </button>
-                            </div>
-
-                            <!-- Course Title & Accolades -->
-                            <div class="flex items-start gap-3">
-                                ${renderCourseThumbnail(c, 'w-16 h-16')}
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex flex-wrap items-center gap-1.5">
-                                        <h3 class="text-base font-extrabold text-slate-900 leading-snug tracking-tight">
-                                            ${escapeHtml(c.name)}
-                                        </h3>
-                                        ${c.gradeStats && c.gradeStats.slopeTag
-                                            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${c.gradeStats.slopeTag === '초보 함정형' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-sky-50 text-sky-700 border-sky-200'}">${c.gradeStats.slopeTag === '초보 함정형' ? '⚠️ 초보 함정형' : '🌱 초보 친화형'}</span>`
-                                            : ''}
-                                    </div>
-                                    ${accoladeHtml}
-                                </div>
-                            </div>
-
-                            <!-- Distance & Official Golfzon Star Difficulty Box -->
-                            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 space-y-2.5">
-                                <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
-                                    <div>
-                                        <div class="text-[10px] font-semibold text-slate-400">${teeMeta.label} 체감 전장</div>
-                                        <div class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">${c.effTotal.toLocaleString()}m ${elevDiffText}</div>
-                                    </div>
-                                    <div class="text-right">
-                                        <div class="text-[10px] font-semibold text-slate-400">Par / 홀수</div>
-                                        <div class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">P${c.par || 72} · ${c.holes || 18}H</div>
-                                    </div>
-                                </div>
-                                <div class="grid grid-cols-2 gap-2 text-[11px]">
-                                    <div class="flex items-center justify-between gap-1 bg-white rounded-lg px-2.5 py-1.5 border border-slate-200/80">
-                                        <span class="font-extrabold text-slate-800 shrink-0">코스</span>
-                                        ${renderStarRating(c.courseDiff, '#ef4444')}
-                                    </div>
-                                    <div class="flex items-center justify-between gap-1 bg-white rounded-lg px-2.5 py-1.5 border border-slate-200/80">
-                                        <span class="font-extrabold text-slate-800 shrink-0">그린</span>
-                                        ${renderStarRating(c.greenDiff, '#16a34a')}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Golfzon Grade Relative Difficulty Box -->
-                            ${c.gradeStats ? `
-                            <div class="rounded-xl border border-amber-300/80 bg-amber-50/75 px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                                <div class="flex items-center gap-1.5 min-w-0">
-                                    <span class="font-extrabold text-amber-950 shrink-0">${escapeHtml(c.gradeStats.gradeName)} 평균</span>
-                                    <strong class="text-slate-950 font-black">${c.gradeStats.myHit}타</strong>
-                                    <span class="text-[11px] font-extrabold ${c.gradeStats.diff > 0 ? 'text-rose-600' : (c.gradeStats.diff < 0 ? 'text-emerald-700' : 'text-amber-800')}">(${c.gradeStats.diff > 0 ? '+' : ''}${c.gradeStats.diff.toFixed(1)}타)</span>
-                                </div>
-                                <div class="flex items-center gap-1 shrink-0">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${c.gradeStats.badgeClass}">${c.gradeStats.badgeText}</span>
-                                </div>
-                            </div>` : ''}
-
-                            <!-- GIR Progress Bar -->
-                            <div class="space-y-1.5">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-bold text-slate-700">레귤러 온(GIR) 가능</span>
-                                    <span class="font-extrabold text-emerald-800">${c.girCount}/${c.totalHoles}홀 (${c.girRate}%)</span>
-                                </div>
-                                <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
-                                    <div class="bg-emerald-500 h-full" style="width:${easyPct}%"></div>
-                                    <div class="bg-blue-500 h-full" style="width:${fitPct}%"></div>
-                                    <div class="bg-orange-400 h-full" style="width:${hardPct}%"></div>
-                                </div>
-                                <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-                                    <span class="text-emerald-700">쉬움 ${c.easyCount}홀</span>
-                                    <span class="text-blue-700">적정 ${c.fitCount}홀</span>
-                                    <span class="text-orange-600">어려움 ${c.hardCount}홀</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Card Bottom: Par Averages & 18-Hole Detail Button -->
-                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                            <div class="text-[11px] font-semibold text-slate-500 space-x-1.5">
-                                <span>P3 <strong class="text-slate-700">${c.p3Avg}m</strong></span>
-                                <span>·</span>
-                                <span>P4 <strong class="text-slate-700">${c.p4Avg}m</strong></span>
-                                <span>·</span>
-                                <span>P5 <strong class="text-slate-700">${c.p5Avg}m</strong></span>
-                            </div>
-                            ${c.isDetailed
-                                ? `<button type="button" data-open-detail="${escapeHtml(c.id)}"
-                                    class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white transition active:scale-95 shrink-0 cursor-pointer">
-                                    18홀 상세
-                                   </button>`
-                                : `<span class="text-[11px] font-semibold text-slate-400">추정치</span>`
-                            }
-                        </div>
-                    </article>
-                `;
-            }).join('');
-
-            if (list.length > state.visibleLimit) {
-                showMoreContainer.classList.remove('hidden');
-                showMoreText.textContent = `코스 더 보기 (${sliced.length} / ${list.length}개 표시 중)`;
-            } else {
-                showMoreContainer.classList.add('hidden');
-            }
-
-            grid.querySelectorAll('[data-toggle-played]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const id = btn.dataset.togglePlayed;
-                    if (state.playedIds.has(id)) {
-                        state.playedIds.delete(id);
-                        showToast('플레이 완료 체크를 해제했습니다.');
-                    } else {
-                        state.playedIds.add(id);
-                        showToast('플레이 완료로 기록했습니다!');
-                    }
-                    savePlayedToStorage();
-                    renderAll();
-                });
-            });
-
-            grid.querySelectorAll('[data-open-detail]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const id = btn.dataset.openDetail;
-                    const course = state.analyzedCourses.find(item => item.id === id);
-                    if (course) openHoleDetailModal(course);
-                });
-            });
-        }
 
         function openHoleDetailModal(course) {
             state.activeModalCourse = course;
@@ -1894,6 +1785,21 @@
             img.dataset.rawMapPath = h.rawMapPath || '';
             img.dataset.cdnIdx = String(Math.max(0, MAP_CDN_CANDIDATES.indexOf(activeMapCdnBase)));
             img.onerror = () => handleMapImgError(img);
+            img.onload = () => handleMapImgLoad(img);
+            img.src = h.rawMapPath ? buildMapUrl(h.rawMapPath) : '';
+
+            document.getElementById('lightboxMeta').textContent =
+                `${teeMeta.label} 표기 ${h.rawDist}m · 체감 ${h.effDist}m (${elevLabel}) · ${stLabel} · ${h.secondText}`;
+            document.getElementById('prevHoleBtn').disabled = idx <= 0;
+            document.getElementById('nextHoleBtn').disabled = idx >= course.holeDetails.length - 1;
+        }
+
+        function closeMapLightbox() {
+            const modal = document.getElementById('mapLightboxModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
         function renderRouletteResultCard() {
             const modal = document.getElementById('rouletteModal');
             const slotBox = document.getElementById('rouletteSlotBox');
