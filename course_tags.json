@@ -14,18 +14,59 @@
     "대한민국 베스트"
   ],
   "tags": {
-    "메이저": [],
-    "PGA": [],
-    "LPGA": [],
-    "DP월드투어": [],
-    "JGTO": [],
-    "JLPGA": [],
-    "KPGA": [],
-    "KLPGA": [],
-    "세계 100대": [
-      100001089
+    "메이저": [
+      100001060,
+      100001061,
+      100000348
     ],
-    "대한민국 베스트": []
+    "PGA": [
+      100001091,
+      100001092,
+      100001061,
+      100000348
+    ],
+    "LPGA": [
+      100001085,
+      100001074,
+      100001062
+    ],
+    "DP월드투어": [
+      100001085,
+      100001060
+    ],
+    "JGTO": [
+      100001091,
+      100001092,
+      100001059
+    ],
+    "JLPGA": [],
+    "KPGA": [
+      100001080,
+      100001081
+    ],
+    "KLPGA": [
+      100001080,
+      100001081
+    ],
+    "세계 100대": [
+      100001089,
+      100001086,
+      100001085,
+      102564096,
+      100001060,
+      100001059,
+      100001061,
+      100000348
+    ],
+    "대한민국 베스트": [
+      100001080,
+      102228256
+    ],
+    "Asian Tour": [
+      100001062,
+      100001031,
+      100001016
+    ]
   },
   "architectGroupOrder": [
     "world_master",
@@ -38,7 +79,17 @@
       "isSpecial": true,
       "architects": [
         "올리 앤 맥클레이",
-        "로버트 트렌트 존스 주니어"
+        "로버트 트렌트 존스 주니어",
+        "루크 도널드",
+        "알리스터 매켄지",
+        "올드 톰 모리스",
+        "J.H. 테일러",
+        "해리 콜트",
+        "페리 맥스웰",
+        "A.W. 틸팅하스트",
+        "톰 파인",
+        "벤 크렌쇼",
+        "톰 파지오"
       ]
     },
     "foreign": {
@@ -46,13 +97,39 @@
       "isSpecial": false,
       "architects": [
         "올리 앤 맥클레이",
-        "로버트 트렌트 존스 주니어"
+        "로버트 트렌트 존스 주니어",
+        "오쿠다 우에노",
+        "아베 긴야",
+        "루크 도널드",
+        "요시카즈 카토",
+        "요시카즈 가토",
+        "존 리",
+        "알리스터 매켄지",
+        "올드 톰 모리스",
+        "J.H. 테일러",
+        "해리 콜트",
+        "시조 리요시",
+        "페리 맥스웰",
+        "데니스 그리피스",
+        "로드니 라이트",
+        "로이 페퍼",
+        "안디 다이(Andy Dye)",
+        "A.W. 틸팅하스트",
+        "노만디 골프 디자인 (Normandy Golf Design)",
+        "톰 파인",
+        "벤 크렌쇼",
+        "톰 파지오",
+        "이노우에 마사시"
       ]
     },
     "domestic": {
       "label": "#국내 유명 설계가",
       "isSpecial": false,
-      "architects": []
+      "architects": [
+        "김명길",
+        "임상하",
+        "종합건설 썬밸리"
+      ]
     }
   },
   "architects": {
@@ -61,9 +138,102 @@
     ],
     "로버트 트렌트 존스 주니어": [
       100001107
+    ],
+    "오쿠다 우에노": [
+      100001091
+    ],
+    "아베 긴야": [
+      100001092
+    ],
+    "김명길": [
+      100001080,
+      100001081,
+      100001053,
+      100001007
+    ],
+    "루크 도널드": [
+      100001086
+    ],
+    "요시카즈 카토": [
+      100001084
+    ],
+    "요시카즈 가토": [
+      100001085
+    ],
+    "존 리": [
+      100001066
+    ],
+    "임상하": [
+      100001064,
+      102228256,
+      100001010
+    ],
+    "알리스터 매켄지": [
+      100001074
+    ],
+    "올드 톰 모리스": [
+      102560000
+    ],
+    "J.H. 테일러": [
+      102564096
+    ],
+    "해리 콜트": [
+      100001060
+    ],
+    "시조 리요시": [
+      100001059
+    ],
+    "페리 맥스웰": [
+      100001061
+    ],
+    "데니스 그리피스": [
+      100001062,
+      100001016
+    ],
+    "로드니 라이트": [
+      100001058
+    ],
+    "로이 페퍼": [
+      100001047
+    ],
+    "안디 다이(Andy Dye)": [
+      100001035
+    ],
+    "A.W. 틸팅하스트": [
+      100000348
+    ],
+    "노만디 골프 디자인 (Normandy Golf Design)": [
+      100001028
+    ],
+    "톰 파인": [
+      100001031
+    ],
+    "벤 크렌쇼": [
+      100001031
+    ],
+    "톰 파지오": [
+      100001021
+    ],
+    "이노우에 마사시": [
+      100001015
+    ],
+    "종합건설 썬밸리": [
+      100001011
     ]
   },
   "courseMeta": {
+    "100000348": {
+      "name": "베스페이지-블랙코스",
+      "note": "A.W. 틸팅하스트 설계, US 오픈 등 메이저 대회 개최 및 세계 100대 코스 선정.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100000364": {
+      "name": "다이 하코네 CC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
     "100000377": {
       "name": "이와테 누마쿠나이 CC",
       "note": "",
@@ -82,8 +252,518 @@
       "aiChecked": true,
       "aiCheckedAt": "2026-12-02"
     },
+    "100000761": {
+      "name": "해내다 CC - 마운틴/밸리",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100000762": {
+      "name": "해내다 CC - 밸리/스카이",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100000987": {
+      "name": "더크로스비 GC - 샬롯/아리아",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100000989": {
+      "name": "지산 CC - 동/남",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100000990": {
+      "name": "지산 CC - 남/서",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100000991": {
+      "name": "지산 CC - 서/동",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100000998": {
+      "name": "김제 스파힐스 CC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100000999": {
+      "name": "로드힐스 골프&리조트 - 힐스/로드",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001000": {
+      "name": "샴발라 CC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001004": {
+      "name": "해피니스 CC - HIDDEN/HEALING",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001006": {
+      "name": "오투 골프&리조트 - 함백/태백",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001007": {
+      "name": "오투 골프&리조트 - 태백/백두",
+      "note": "태백산맥의 지형을 살려 조성된 강원도 태백의 대중제 골프장입니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001008": {
+      "name": "오투 골프&리조트 - 백두/함백",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001009": {
+      "name": "설악 썬밸리 CC - 설악/썬",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001010": {
+      "name": "설악 썬밸리 CC - 썬/밸리",
+      "note": "설악 썬밸리 CC는 임상하 설계가에 의해 조성되었습니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001011": {
+      "name": "설악 썬밸리 CC - 밸리/설악",
+      "note": "설악 썬밸리 CC의 코스 설계는 썬밸리그룹 내부 설계팀에서 진행함.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001012": {
+      "name": "콜로라도 골프 클럽",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001013": {
+      "name": "라오라오베이 골프 리조트 - EAST",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001014": {
+      "name": "라오라오베이 골프 리조트 - WEST",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001015": {
+      "name": "사츠마 골프리조트",
+      "note": "일본 가고시마현에 위치한 사츠마 골프리조트 코스입니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001016": {
+      "name": "피닉스 골드 골프 방콕",
+      "note": "데니스 그리피스(Denis Griffiths) 설계, 아시안투어 개최지",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001018": {
+      "name": "뉴욕 센트럴파크 GC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001019": {
+      "name": "벨라 45 CC - 오너스A/오너스B",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001020": {
+      "name": "비에이비스타 CC - 몬티/벨라",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001021": {
+      "name": "트럼프 내셔널 GC 콜츠 넥",
+      "note": "미국 뉴저지주에 위치한 트럼프 내셔널 골프 클럽 콜츠 넥의 코스 설계가는 톰 파지오입니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001023": {
+      "name": "서산수 골프앤리조트",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001024": {
+      "name": "썬밸리 CC (일죽)",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001025": {
+      "name": "해운대 CC - ROYAL/SILK",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001026": {
+      "name": "해운대 CC - SILK/GOLDEN",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001027": {
+      "name": "해운대 CC - GOLDEN/ROYAL",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001028": {
+      "name": "블루원 상주 골프리조트",
+      "note": "노만디 골프 디자인(Normandy Golf Design)에서 설계한 골프장입니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001029": {
+      "name": "블루원 용인 CC - 서/중",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001030": {
+      "name": "블루원 용인 CC - 동/서",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001031": {
+      "name": "선저우 페닌슐라 GC - Dunes West",
+      "note": "중국 하이난의 션주 페닌슐라 GC 웨스트 코스는 톰 파인과 벤 크렌쇼가 설계했습니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001032": {
+      "name": "하모니 골프 파크",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001033": {
+      "name": "GTOUR 레이크",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001034": {
+      "name": "오로라 골프&리조트",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001035": {
+      "name": "셔우드 힐스 골프클럽",
+      "note": "필리핀 카비테에 위치한 셔우드 힐스 골프클럽은 앤디 다이(Andy Dye)가 설계하였습니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001036": {
+      "name": "GTOUR AI 볼케이노",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001037": {
+      "name": "이글몬트 CC - 이글/몬트",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001038": {
+      "name": "이글몬트 CC - 몬트/히든",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001039": {
+      "name": "이글몬트 CC - 히든/이글",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001040": {
+      "name": "크리스밸리 CC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001041": {
+      "name": "탄란 골프클럽",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001044": {
+      "name": "아난티 중앙 - 마운틴/레이크",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001045": {
+      "name": "아난티 중앙 - 레이크/스카이",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001046": {
+      "name": "아난티 중앙 - 스카이/마운틴",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001047": {
+      "name": "크리스탈밸리 CC",
+      "note": "미국의 골프 코스 설계가 로이 페퍼(Roy Case)가 설계한 경기도 가평의 회원제 골프장입니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001048": {
+      "name": "오르비스 GC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001049": {
+      "name": "군자리 CC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001051": {
+      "name": "용원 GC - 백로/무학",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001052": {
+      "name": "용원 GC - 무학/백구",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001053": {
+      "name": "용원 GC - 백구/백로",
+      "note": "용원골프클럽은 김명길 설계로 조성된 경남 창원의 골프장입니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001054": {
+      "name": "동강시스타 CC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001055": {
+      "name": "포라이즌 - 스카이/베이",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001056": {
+      "name": "포라이즌 - 베이/가든",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001057": {
+      "name": "포라이즌 - 가든/스카이",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001058": {
+      "name": "티헤라스 크릭 GC",
+      "note": "미국 캘리포니아주 랜초 산타마가리타에 위치한 로드니 라이트(Rodney Wright) 설계의 퍼블릭 골프장.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001059": {
+      "name": "타이헤이요 클럽 - 고텐바",
+      "note": "시조 리요시 설계, JGTO 개최 및 세계 100대 골프 코스 선정",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001060": {
+      "name": "로얄 포트러시 GC - 던루스 링크스",
+      "note": "디 오픈 챔피언십 개최지이자 해리 콜트가 설계한 세계 100대 코스.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001061": {
+      "name": "프레리 듄스 CC",
+      "note": "미국 캔자스주에 위치한 페리 맥스웰 설계의 세계 100대 명문 코스로 US 오픈 등 메이저 대회를 개최함.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001062": {
+      "name": "피닉스 골드 골프&컨트리클럽",
+      "note": "태국 파타야에 위치하며, LPGA 투어(혼다 타일랜드) 및 아시안 투어 개최 경력이 있는 데니스 그리피스 설계의 골프장입니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001063": {
+      "name": "플라밍고 CC - 듄스/리버",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001064": {
+      "name": "오션힐스 영천 CC - 해/별",
+      "note": "오션힐스 영천 CC는 임상하 설계가에 의해 조성되었습니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001065": {
+      "name": "오션힐스 영천 CC - 별/달",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001066": {
+      "name": "오션힐스 영천 CC - 달/해",
+      "note": "오션힐스 영천 CC는 존 리(John Lee)가 설계하였습니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001067": {
+      "name": "중원 GC - 고구려/백제",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001068": {
+      "name": "중원 GC - 백제/신라",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001069": {
+      "name": "중원 GC - 신라/고구려",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
     "100001070": {
       "name": "AI 레드락 CC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001071": {
+      "name": "AI 천문봉 CC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001072": {
+      "name": "오키드 CC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001073": {
+      "name": "더 클래식 GC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001074": {
+      "name": "레이크 머세드 GC",
+      "note": "알리스터 매켄지 설계, LPGA 투어 개최지",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001076": {
+      "name": "그레이트 오크스 CC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001077": {
+      "name": "J골프 카스미가우라",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001078": {
+      "name": "세고비아 GC 인 치요다",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001079": {
+      "name": "레이크 포레스트 - 센추리",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001080": {
+      "name": "군산 CC - 토너먼트",
+      "note": "군산 CC 토너먼트 코스는 국내 설계가 김명길이 설계하였으며, KPGA 및 KLPGA 대회가 개최된 곳입니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001081": {
+      "name": "군산 CC - 전주/익산",
+      "note": "군산CC 전주/익산 코스는 김명길 설계가가 참여했으며, KPGA 및 KLPGA 대회를 개최한 이력이 있습니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001082": {
+      "name": "수서 골프&리조트",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001083": {
+      "name": "일라이트 CC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001084": {
+      "name": "블루캐니언 CC - 레이크",
+      "note": "태국 푸켓의 명문 골프장으로 요시카즈 카토가 설계한 레이크 코스입니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001085": {
+      "name": "블루캐니언 CC - 캐니언",
+      "note": "요시카즈 가토 설계, LPGA 투어(존니 하이든 클래식 등) 및 DP월드투어 개최지, 세계 100대 코스 선정.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001086": {
+      "name": "바나힐스 골프클럽",
+      "note": "세계적인 골프 선수이자 설계가인 루크 도널드가 설계한 베트남의 세계 100대 골프장.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001087": {
+      "name": "칠곡 아이위시 CC",
       "note": "",
       "aiChecked": true,
       "aiCheckedAt": "2026-12-02"
@@ -97,6 +777,48 @@
     "100001089": {
       "name": "라힌치 골프클럽",
       "note": "아일랜드의 유서 깊은 링크스 코스로 올리 앤 맥클레이가 리노베이션함.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001091": {
+      "name": "나라시노 CC - KING",
+      "note": "일본 지바현에 위치하며 PGA 투어 ZOZO 챔피언십 및 JGTO 대회가 개최된 명문 코스",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001092": {
+      "name": "나라시노 CC - QUEEN",
+      "note": "일본 지바현에 위치하며 PGA투어 조조 챔피언십 개최지인 나라시노 컨트리클럽의 퀸 코스입니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001093": {
+      "name": "소부 CC - 소부 코스",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001094": {
+      "name": "요넥스 CC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001096": {
+      "name": "YJC GC - 챌린지/드림",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001097": {
+      "name": "YJC GC - 드림/에이스",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001098": {
+      "name": "YJC GC - 에이스/챌린지",
+      "note": "",
       "aiChecked": true,
       "aiCheckedAt": "2026-12-02"
     },
@@ -121,6 +843,30 @@
     "100001110": {
       "name": "고베 파인 우즈 GC",
       "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "102228256": {
+      "name": "파인스톤 CC",
+      "note": "국내 설계가 임상하가 설계하였으며, 대한민국 베스트 골프장 랭킹에 선정된 바 있음.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "102294272": {
+      "name": "스톤비치 CC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "102560000": {
+      "name": "세인트 앤드류스 - 뉴 코스",
+      "note": "세인트 앤드류스 뉴 코스는 올드 톰 모리스가 설계한 세계에서 가장 오래된 신설(New) 코스입니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "102564096": {
+      "name": "세인트 앤드류스 - 쥬빌리 코스",
+      "note": "세인트 앤드류스 쥬빌리 코스는 J.H. 테일러가 설계하였으며, 세계 100대 코스에 선정되었습니다.",
       "aiChecked": true,
       "aiCheckedAt": "2026-12-02"
     }
