@@ -22,7 +22,9 @@
     "JLPGA": [],
     "KPGA": [],
     "KLPGA": [],
-    "세계 100대": [],
+    "세계 100대": [
+      100001089
+    ],
     "대한민국 베스트": []
   },
   "architectGroupOrder": [
@@ -34,12 +36,18 @@
     "world_master": {
       "label": "👑 세계적인 거장 설계",
       "isSpecial": true,
-      "architects": []
+      "architects": [
+        "올리 앤 맥클레이",
+        "로버트 트렌트 존스 주니어"
+      ]
     },
     "foreign": {
       "label": "#해외 유명 설계가",
       "isSpecial": false,
-      "architects": []
+      "architects": [
+        "올리 앤 맥클레이",
+        "로버트 트렌트 존스 주니어"
+      ]
     },
     "domestic": {
       "label": "#국내 유명 설계가",
@@ -47,6 +55,44 @@
       "architects": []
     }
   },
-  "architects": {},
-  "courseMeta": {}
+  "architects": {
+    "올리 앤 맥클레이": [
+      100001089
+    ],
+    "로버트 트렌트 존스 주니어": [
+      100001107
+    ]
+  },
+  "courseMeta": {
+    "100001089": {
+      "name": "라힌치 골프클럽",
+      "note": "아일랜드의 유서 깊은 링크스 코스로 올리 앤 맥클레이가 리노베이션함.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001107": {
+      "name": "레이크사이드 CC - 동",
+      "note": "세계적인 거장 로버트 트렌트 존스 주니어가 설계한 수도권 명문 골프장입니다.",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001108": {
+      "name": "레이크사이드 CC - 남",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001109": {
+      "name": "와카기 골프클럽",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    },
+    "100001110": {
+      "name": "고베 파인 우즈 GC",
+      "note": "",
+      "aiChecked": true,
+      "aiCheckedAt": "2026-12-02"
+    }
+  }
 }
