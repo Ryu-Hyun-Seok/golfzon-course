@@ -15,7 +15,13 @@ const DATA_FILE = path.resolve(process.cwd(), 'golfzon_courses_detailed.json');
 const TAGS_FILE = path.resolve(process.cwd(), 'course_tags.json');
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const MODEL_CANDIDATES = [
+  ...(process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : []),
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash'
+];
+let activeModelIdx = 0;
 const AI_BATCH_LIMIT = Math.max(1, Number(process.env.AI_BATCH_LIMIT || 30));
 
 const DEFAULT_PRIORITY_TAGS = [
@@ -245,57 +251,68 @@ Google 검색을 사용해 아래 골프존 등록 코스의 실제 골프장 �
 반드시 아래 JSON 객체만 출력하고 다른 설명이나 마크다운은 붙이지 마세요:
 {"tags":[],"architect":"","architectType":"","isWorldMaster":false,"note":""}`;
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+  while (activeModelIdx < MODEL_CANDIDATES.length) {
+    const currentModel = MODEL_CANDIDATES[activeModelIdx];
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
-  try {
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        tools: [{ google_search: {} }],
-        generationConfig: { temperature: 0.1 }
-      })
-    });
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          tools: [{ google_search: {} }],
+          generationConfig: { temperature: 0.1 }
+        })
+      });
 
-    if (!res.ok) {
-      console.warn(`⚠️ Gemini API 오류 (${course.name}): HTTP ${res.status}`);
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        const shortErr = errBody.replace(/\s+/g, ' ').slice(0, 220);
+        console.warn(`⚠️ Gemini API 오류 [${currentModel}] (${course.name}): HTTP ${res.status} ${shortErr}`);
+        if (res.status === 404 && activeModelIdx + 1 < MODEL_CANDIDATES.length) {
+          activeModelIdx++;
+          console.log(`🔄 사용 가능한 다음 모델(${MODEL_CANDIDATES[activeModelIdx]})로 자동 전환합니다...`);
+          continue;
+        }
+        return null;
+      }
+
+      const payload = await res.json();
+      const rawText = payload?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || '')
+        .join('')
+        .trim() || '';
+
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) return null;
+
+      const parsed = JSON.parse(jsonMatch[0]);
+      const validTags = Array.isArray(parsed.tags)
+        ? [...new Set(parsed.tags.map(sanitizeTag).filter(Boolean))]
+        : [];
+      const architect = typeof parsed.architect === 'string' ? parsed.architect.trim() : '';
+      const architectType = (parsed.architectType === 'foreign' || parsed.architectType === 'domestic')
+        ? parsed.architectType
+        : '';
+      const isWorldMaster = Boolean(parsed.isWorldMaster);
+      const note = typeof parsed.note === 'string' ? parsed.note.trim().slice(0, 120) : '';
+
+      return {
+        tags: validTags,
+        architect,
+        architectType,
+        isWorldMaster,
+        note,
+        aiChecked: true,
+        aiCheckedAt: new Date().toISOString().slice(0, 10)
+      };
+    } catch (err) {
+      console.warn(`⚠️ AI 검토 실패 [${currentModel}] (${course.name}):`, err.message);
       return null;
     }
-
-    const payload = await res.json();
-    const rawText = payload?.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text || '')
-      .join('')
-      .trim() || '';
-
-    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return null;
-
-    const parsed = JSON.parse(jsonMatch[0]);
-    const validTags = Array.isArray(parsed.tags)
-      ? [...new Set(parsed.tags.map(sanitizeTag).filter(Boolean))]
-      : [];
-    const architect = typeof parsed.architect === 'string' ? parsed.architect.trim() : '';
-    const architectType = (parsed.architectType === 'foreign' || parsed.architectType === 'domestic')
-      ? parsed.architectType
-      : '';
-    const isWorldMaster = Boolean(parsed.isWorldMaster);
-    const note = typeof parsed.note === 'string' ? parsed.note.trim().slice(0, 120) : '';
-
-    return {
-      tags: validTags,
-      architect,
-      architectType,
-      isWorldMaster,
-      note,
-      aiChecked: true,
-      aiCheckedAt: new Date().toISOString().slice(0, 10)
-    };
-  } catch (err) {
-    console.warn(`⚠️ AI 검토 실패 (${course.name}):`, err.message);
-    return null;
   }
+  return null;
 }
 
 async function main() {
