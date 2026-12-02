@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 2,
+  "updatedAt": "2026-12-02",
+  "tagOrder": [
+    "메이저",
+    "PGA",
+    "LPGA",
+    "DP월드투어",
+    "JGTO",
+    "JLPGA",
+    "KPGA",
+    "KLPGA",
+    "세계 100대",
+    "대한민국 베스트"
+  ],
+  "tags": {
+    "메이저": [],
+    "PGA": [],
+    "LPGA": [],
+    "DP월드투어": [],
+    "JGTO": [],
+    "JLPGA": [],
+    "KPGA": [],
+    "KLPGA": [],
+    "세계 100대": [],
+    "대한민국 베스트": []
+  },
+  "architectGroupOrder": [
+    "world_master",
+    "foreign",
+    "domestic"
+  ],
+  "architectGroups": {
+    "world_master": {
+      "label": "👑 세계적인 거장 설계",
+      "isSpecial": true,
+      "architects": []
+    },
+    "foreign": {
+      "label": "#해외 유명 설계가",
+      "isSpecial": false,
+      "architects": []
+    },
+    "domestic": {
+      "label": "#국내 유명 설계가",
+      "isSpecial": false,
+      "architects": []
+    }
+  },
+  "architects": {},
+  "courseMeta": {}
+}
