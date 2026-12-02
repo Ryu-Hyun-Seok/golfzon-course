@@ -1,12 +1,13 @@
 /**
- * 골프존 주간 자동 업데이트 & Gemini AI 신규 코스 태깅 스크립트 (Node.js 20+, 무의존성)
+ * 골프존 주간 자동 업데이트 & Gemini AI 자유 검토 스크립트 (Node.js 20+, 무의존성)
  *
  * 주요 기능:
  * 1. 골프존 전체 코스 목록 조회 (/course/search/list)
- * 2. 기존 JSON과 비교해 신규 코스(또는 18홀 정보 누락 코스)만 18홀 실측 데이터 수집
- * 3. 전체 코스의 실력등급별 평균 타수(/grade/average) 주간 최신화
- * 4. 신규 코스 중 AI 미검수 코스에 한해 Gemini API(Google Search Grounding)로 투어·설계가 태그 자동 분류
- *    - 기존 표준 태그를 우선 사용하되, 검증된 공식 투어/대회/랭킹(예: LIV골프, 아시안투어, LET, 올림픽 등)은 신규 태그로 자동 확장
+ * 2. 신규 코스 및 18홀 누락 코스의 18홀 실측 데이터 수집 (/details/hole-info)
+ * 3. 전체 코스의 실력등급별 평균 타수 주간 최신화 (/grade/average)
+ * 4. Gemini API (Google Search Grounding) 기반 자유 검토:
+ *    - 고정 태그/설계가 명단에 제한되지 않고 실제 웹 검색으로 투어·랭킹 태그 및 설계가를 직접 판정
+ *    - 신규 코스를 최우선 검토하고, 기존 DB의 미검토 코스도 매 실행마다 AI_BATCH_LIMIT 만큼 순차 검토
  * 5. 결과를 golfzon_courses_detailed.json에 저장
  */
 
@@ -14,9 +15,24 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const DATA_FILE = path.resolve(process.cwd(), 'golfzon_courses_detailed.json');
+const TAGS_FILE = path.resolve(process.cwd(), 'course_tags.json');
 const GOLFZON_API_KEY = process.env.GOLFZON_API_KEY || 'c9IrBTgJG4zm5zkJ636xf23CL0defXAh';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+// 한 번 실행 시 AI로 검토할 최대 코스 수 (신규 코스 우선 + 기존 미검토 코스 순차 처리)
+const AI_BATCH_LIMIT = Math.max(0, Number(process.env.AI_BATCH_LIMIT || 30));
+
+const DEFAULT_PRIORITY_TAGS = [
+  '메이저', 'PGA', 'LPGA', 'DP월드투어', 'JGTO', 'JLPGA',
+  'KPGA', 'KLPGA', '세계 100대', '대한민국 베스트'
+];
+
+const DEFAULT_ARCHITECT_GROUP_ORDER = ['world_master', 'foreign', 'domestic'];
+const DEFAULT_ARCHITECT_GROUPS = {
+  world_master: { label: '👑 세계적인 거장 설계', isSpecial: true, architects: [] },
+  foreign: { label: '#해외 유명 설계가', isSpecial: false, architects: [] },
+  domestic: { label: '#국내 유명 설계가', isSpecial: false, architects: [] }
+};
 
 const BASE_URL = 'https://lobby.golfzon.com/v1/dotcom/courses';
 const GZ_HEADERS = {
@@ -24,13 +40,7 @@ const GZ_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
 };
 
-// 기존 표준 태그 (일관성 유지를 위해 우선 사용)
-const STANDARD_TAGS = [
-  '메이저', 'PGA', 'LPGA', 'DP월드투어', 'JGTO', 'JLPGA',
-  'KPGA', 'KLPGA', '세계 100대', '대한민국 베스트'
-];
-
-// 자주 나오는 변형 표기를 기존 표준 태그로 정규화
+// 표기 통일용 최소 기준 (새 태그 생성을 막지 않고, 동일 투어의 중복 표기만 통합)
 const TAG_SYNONYMS = {
   '유러피언투어': 'DP월드투어',
   'DP World Tour': 'DP월드투어',
@@ -122,11 +132,104 @@ function calcTeeStats(holeData) {
 
 function sanitizeTag(raw) {
   const cleaned = String(raw || '').replace(/^#+/, '').replace(/\s+/g, ' ').trim();
-  if (!cleaned || cleaned.length > 16) return '';
+  if (!cleaned || cleaned.length > 18) return '';
   if (TAG_SYNONYMS[cleaned]) return TAG_SYNONYMS[cleaned];
-  // 설계가 분류 전용 태그가 일반 tags에 중복 진입하는 것 방지
+  // 설계가 전용 분류 필터는 architectGroups에서 별도 관리하므로 일반 tags에서 제외
   if (['세계적인 거장 설계', '해외 유명 설계가', '국내 유명 설계가'].includes(cleaned)) return '';
   return cleaned;
+}
+
+function splitArchitectNames(raw) {
+  if (Array.isArray(raw)) {
+    return [...new Set(raw.map((s) => String(s || '').trim()).filter(Boolean))];
+  }
+  return [...new Set(
+    String(raw || '')
+      .split(/[,·/|&]+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && s !== '-' && s !== '미상')
+  )];
+}
+
+function createEmptyTagsDb() {
+  const tags = {};
+  DEFAULT_PRIORITY_TAGS.forEach((t) => { tags[t] = []; });
+  return {
+    schemaVersion: 2,
+    updatedAt: new Date().toISOString().slice(0, 10),
+    tagOrder: [...DEFAULT_PRIORITY_TAGS],
+    tags,
+    architectGroupOrder: [...DEFAULT_ARCHITECT_GROUP_ORDER],
+    architectGroups: {
+      world_master: { ...DEFAULT_ARCHITECT_GROUPS.world_master, architects: [] },
+      foreign: { ...DEFAULT_ARCHITECT_GROUPS.foreign, architects: [] },
+      domestic: { ...DEFAULT_ARCHITECT_GROUPS.domestic, architects: [] }
+    },
+    architects: {},
+    courseMeta: {}
+  };
+}
+
+/**
+ * 정규화된 v2 태그·설계가 DB에 단일 코스의 분류 결과를 반영
+ * - tags[tagName] 배열에 courseId 추가
+ * - architects[archName] 배열에 courseId 추가
+ * - architectGroups[groupKey].architects 배열에 archName 추가
+ * - courseMeta[courseId]에 검토 이력 및 한 줄 요약 기록
+ */
+function upsertNormalizedClassification(tagsDb, courseId, courseName, entry) {
+  const idNum = Number(courseId);
+  const idKey = String(idNum);
+  if (!idNum) return;
+
+  // 기존 연결 제거 (재분류 시 중복/잔여 방지)
+  Object.values(tagsDb.tags).forEach((arr) => {
+    if (!Array.isArray(arr)) return;
+    const idx = arr.indexOf(idNum);
+    if (idx >= 0) arr.splice(idx, 1);
+  });
+  Object.values(tagsDb.architects).forEach((arr) => {
+    if (!Array.isArray(arr)) return;
+    const idx = arr.indexOf(idNum);
+    if (idx >= 0) arr.splice(idx, 1);
+  });
+
+  // 1) 태그별 소속 코스 목록에 추가
+  const cleanTags = Array.isArray(entry.tags)
+    ? [...new Set(entry.tags.map(sanitizeTag).filter(Boolean))]
+    : [];
+  cleanTags.forEach((tag) => {
+    if (!Array.isArray(tagsDb.tags[tag])) tagsDb.tags[tag] = [];
+    if (!tagsDb.tags[tag].includes(idNum)) tagsDb.tags[tag].push(idNum);
+  });
+
+  // 2) 설계가별 소속 코스 목록 & 설계가 그룹 목록에 추가
+  const archNames = splitArchitectNames(entry.architects || entry.architect);
+  archNames.forEach((arch) => {
+    if (!Array.isArray(tagsDb.architects[arch])) tagsDb.architects[arch] = [];
+    if (!tagsDb.architects[arch].includes(idNum)) tagsDb.architects[arch].push(idNum);
+
+    if (entry.isWorldMaster) {
+      const wm = tagsDb.architectGroups.world_master.architects;
+      if (!wm.includes(arch)) wm.push(arch);
+    }
+    if (entry.architectType === 'foreign') {
+      const fg = tagsDb.architectGroups.foreign.architects;
+      if (!fg.includes(arch)) fg.push(arch);
+    } else if (entry.architectType === 'domestic') {
+      const dm = tagsDb.architectGroups.domestic.architects;
+      if (!dm.includes(arch)) dm.push(arch);
+    }
+  });
+
+  // 3) 코스 검토 메타 정보 저장
+  tagsDb.courseMeta[idKey] = {
+    name: courseName || entry.name || '',
+    note: typeof entry.note === 'string' ? entry.note.trim().slice(0, 120) : '',
+    aiChecked: Boolean(entry.aiChecked),
+    aiCheckedAt: entry.aiCheckedAt || new Date().toISOString().slice(0, 10),
+    ...(entry.manualVerified ? { manualVerified: true } : {})
+  };
 }
 
 async function loadExistingCourses() {
@@ -146,6 +249,53 @@ async function loadExistingCourses() {
       console.warn('⚠️ 기존 JSON 로드 중 경고:', err.message);
     }
     return new Map();
+  }
+}
+
+async function loadCourseTags() {
+  const fallback = createEmptyTagsDb();
+  try {
+    const text = await fs.readFile(TAGS_FILE, 'utf-8');
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object') return fallback;
+
+    // v2 정규화 스키마 로드
+    if (parsed.schemaVersion === 2 || (parsed.tags && parsed.architects && parsed.architectGroups)) {
+      const db = createEmptyTagsDb();
+      db.updatedAt = parsed.updatedAt || db.updatedAt;
+      if (Array.isArray(parsed.tagOrder) && parsed.tagOrder.length > 0) db.tagOrder = parsed.tagOrder;
+      if (parsed.tags && typeof parsed.tags === 'object') {
+        db.tags = { ...db.tags, ...parsed.tags };
+      }
+      if (Array.isArray(parsed.architectGroupOrder) && parsed.architectGroupOrder.length > 0) {
+        db.architectGroupOrder = parsed.architectGroupOrder;
+      }
+      if (parsed.architectGroups && typeof parsed.architectGroups === 'object') {
+        Object.entries(parsed.architectGroups).forEach(([k, v]) => {
+          db.architectGroups[k] = {
+            label: v?.label || k,
+            isSpecial: Boolean(v?.isSpecial),
+            architects: Array.isArray(v?.architects) ? [...new Set(v.architects)] : []
+          };
+        });
+      }
+      if (parsed.architects && typeof parsed.architects === 'object') db.architects = parsed.architects;
+      if (parsed.courseMeta && typeof parsed.courseMeta === 'object') db.courseMeta = parsed.courseMeta;
+      return db;
+    }
+
+    // 구버전(v1: courses 맵) 자동 마이그레이션 -> v2 정규화 구조
+    if (parsed.courses && typeof parsed.courses === 'object') {
+      Object.entries(parsed.courses).forEach(([idKey, entry]) => {
+        upsertNormalizedClassification(fallback, Number(idKey), entry?.name || '', entry || {});
+      });
+    }
+    return fallback;
+  } catch (err) {
+    if (err.code !== 'ENOENT') {
+      console.warn('⚠️ 기존 course_tags.json 로드 중 경고:', err.message);
+    }
+    return fallback;
   }
 }
 
@@ -233,30 +383,49 @@ async function fetchGradeAverage(courseId) {
 }
 
 /**
- * Gemini API (Google Search Grounding)로 신규 코스의 투어·랭킹·설계가 자동 분류
- * - 기존 표준 태그를 우선 사용하되, 필요한 공식 투어/대회/랭킹 태그가 있으면 신규 태그 생성 허용
+ * Gemini API (Google Search Grounding)로 코스의 투어·랭킹 태그 및 설계가를 자유롭게 웹 검색·검토
  */
-async function classifyCourseWithGemini(course, knownTags) {
+async function reviewCourseWithGemini(course, existingTags) {
   if (!GEMINI_API_KEY) return null;
 
   if (course.region === '가상CC') {
-    return { tags: [], architect: '', architectType: '', isWorldMaster: false, note: '', aiChecked: true };
+    return {
+      tags: [],
+      architect: '',
+      architectType: '',
+      isWorldMaster: false,
+      note: '',
+      aiChecked: true,
+      aiCheckedAt: new Date().toISOString().slice(0, 10)
+    };
   }
 
-  const prompt = `당신은 골프 코스 데이터 분류 전문가입니다.
-Google 검색을 사용해 아래 골프존 등록 코스의 공식 투어 개최 이력, 공신력 있는 코스 랭킹, 설계가를 확인하세요.
+  const prompt = `당신은 골프 코스 리서치 및 데이터 분류 전문가입니다.
+Google 검색을 사용해 아래 골프존 등록 코스의 실제 골프장 정보를 직접 조사하고 분류하세요.
 
 - 코스명: ${course.name}
 - 지역: ${course.region}
 
-분류 규칙:
-1. 확실하게 검증된 사실만 포함하세요. 근거가 불확실하면 빈 배열/빈 문자열로 두세요.
-2. tags 배열에는 먼저 아래 기존 표준 태그 중 해당하는 것을 우선 사용하세요:
-   ${JSON.stringify(knownTags)}
-3. 기존 목록에 없더라도 공신력 있는 주요 투어·국제대회·공식 랭킹(예: "LIV골프", "아시안투어", "LET", "올림픽", "라이더컵", "프레지던츠컵", "아시아 100대" 등) 개최/선정 이력이 확실하면 간결한 한글/영문 태그명(10자 이내, # 제외)으로 새 태그를 추가할 수 있습니다. 단, 지역명·단순 수식어(예: 명문, 오션뷰, 산악형 등)는 태그로 넣지 마세요.
-4. architectType은 설계가가 해외 유명 설계가면 "foreign", 국내 유명 설계가면 "domestic", 알 수 없으면 ""로 설정하세요.
-5. isWorldMaster는 올드 톰 모리스, 알리스터 매켄지, 해리 콜트, 피트 다이, 잭 니클라우스, 톰 파지오, 카일 필립스, 로버트 트렌트 존스, 빌 쿠어 & 벤 크렌쇼 등 세계적 거장 설계가일 때만 true로 설정하세요.
-6. 반드시 아래 JSON 형식만 출력하고 다른 설명은 붙이지 마세요:
+[검토 항목 및 기준]
+1. 설계가 조사 (필수 검색):
+   - 실제 골프장의 코스 설계가(또는 주요 리디자인 설계가)를 검색해 한글 이름으로 "architect"에 기입하세요. (확실히 확인되지 않으면 "")
+   - "architectType":
+     * 해외 설계가(또는 해외 설계회사)면 "foreign"
+     * 국내 설계가(또는 국내 설계회사)면 "domestic"
+     * 확인 불가면 ""
+   - "isWorldMaster":
+     * 골프 코스 설계 역사·국제적 평가상 세계적인 거장(World Master) 반열에 속하는 설계가일 때만 true, 아니면 false로 판단하세요.
+
+2. 공식 투어 · 국제대회 · 공신력 있는 랭킹 태그 ("tags"):
+   - 기존 DB에서 사용 중인 태그 표기(참고용, 제한 목록 아님): ${JSON.stringify(existingTags)}
+   - 위 태그와 같은 의미라면 표기를 통일해 사용하되, 기존 목록에 없는 새로운 공식 투어·국제대회·공신력 있는 랭킹(어떤 투어/대회/랭킹이든 실제 검색으로 검증된 것)이 있다면 간결한 한글/영문 명칭(15자 이내, # 제외)으로 자유롭게 새 태그를 추가하세요.
+   - 단, 지역명이나 주관적 수식어(예: 명문, 오션뷰, 산악형, 가성비 등)는 tags에 넣지 마세요.
+   - 검색 근거가 불확실한 항목은 추측하지 말고 비워두세요.
+
+3. 한 줄 요약 ("note"):
+   - 확인된 설계가 및 주요 투어/랭킹 근거를 1줄(100자 이내)로 요약하세요. 특이사항이 없으면 "".
+
+반드시 아래 JSON 객체만 출력하고 다른 설명이나 마크다운은 붙이지 마세요:
 {"tags":[],"architect":"","architectType":"","isWorldMaster":false,"note":""}`;
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
@@ -303,10 +472,11 @@ Google 검색을 사용해 아래 골프존 등록 코스의 공식 투어 개�
       architectType,
       isWorldMaster,
       note,
-      aiChecked: true
+      aiChecked: true,
+      aiCheckedAt: new Date().toISOString().slice(0, 10)
     };
   } catch (err) {
-    console.warn(`⚠️ AI 태깅 실패 (${course.name}):`, err.message);
+    console.warn(`⚠️ AI 검토 실패 (${course.name}):`, err.message);
     return null;
   }
 }
@@ -314,7 +484,8 @@ Google 검색을 사용해 아래 골프존 등록 코스의 공식 투어 개�
 async function main() {
   console.log('🚀 골프존 코스 DB 주간 자동 업데이트를 시작합니다...');
   const existingMap = await loadExistingCourses();
-  console.log(`📦 기존 DB 로드 완료: ${existingMap.size}개 코스`);
+  const tagsDb = await loadCourseTags();
+  console.log(`📦 기존 DB 로드 완료: 코스 ${existingMap.size}개 · 태그 ${Object.keys(tagsDb.tags).length}종 · 설계가 ${Object.keys(tagsDb.architects).length}명`);
 
   const latestList = await fetchCourseList();
   if (latestList.length === 0) {
@@ -325,19 +496,26 @@ async function main() {
   const mergedCourses = [];
   const newCourses = [];
   const needHoleFetch = [];
-  const knownTagSet = new Set(STANDARD_TAGS);
+  const existingTagSet = new Set([...tagsDb.tagOrder, ...Object.keys(tagsDb.tags)]);
 
   for (const latest of latestList) {
+    const idKey = String(latest.id);
     const prev = existingMap.get(latest.id);
     if (prev) {
-      if (Array.isArray(prev.accolade?.tags)) {
-        prev.accolade.tags.forEach((t) => {
-          const clean = sanitizeTag(t);
-          if (clean) knownTagSet.add(clean);
-        });
+      // 기존 golfzon_courses_detailed.json에 남아있던 AI 검토 결과를 v2 정규화 DB로 자동 이관
+      if (prev.accolade && !tagsDb.courseMeta[idKey]) {
+        upsertNormalizedClassification(tagsDb, latest.id, latest.name || prev.name, prev.accolade);
+        if (Array.isArray(prev.accolade.tags)) {
+          prev.accolade.tags.forEach((t) => {
+            const clean = sanitizeTag(t);
+            if (clean) existingTagSet.add(clean);
+          });
+        }
       }
+
+      const { accolade: _removedAccolade, ...cleanPrev } = prev;
       const merged = {
-        ...prev,
+        ...cleanPrev,
         name: latest.name || prev.name,
         region: latest.region || prev.region,
         image: latest.image || prev.image || '',
@@ -400,26 +578,56 @@ async function main() {
     await sleep(80);
   }
 
-  let aiTaggedCount = 0;
-  if (GEMINI_API_KEY && newCourses.length > 0) {
-    const aiTargets = newCourses.filter((c) => !c.accolade?.aiChecked).slice(0, 20);
-    console.log(`🤖 신규 코스 ${aiTargets.length}개에 대해 Gemini AI 자동 태깅 시작...`);
-    for (const course of aiTargets) {
-      const accolade = await classifyCourseWithGemini(course, Array.from(knownTagSet));
-      if (accolade) {
-        course.accolade = accolade;
-        accolade.tags.forEach((t) => knownTagSet.add(t));
-        aiTaggedCount++;
-        console.log(`   ✨ ${course.name} -> tags:[${accolade.tags.join(', ')}], architect:"${accolade.architect}"`);
+  // Gemini AI 자유 검토: 신규 코스 최우선 + 기존 DB 중 미검토 코스도 AI_BATCH_LIMIT까지 순차 검토
+  // (courseMeta에 manualVerified: true 또는 aiChecked: true인 코스는 덮어쓰지 않고 보존)
+  let aiReviewedCount = 0;
+  if (GEMINI_API_KEY && AI_BATCH_LIMIT > 0) {
+    const isNeedsReview = (c) => {
+      const meta = tagsDb.courseMeta[String(c.id)];
+      return !(meta?.manualVerified || meta?.aiChecked);
+    };
+    const newIdSet = new Set(newCourses.map((c) => c.id));
+    const unreviewedNew = newCourses.filter(isNeedsReview);
+    const unreviewedExisting = mergedCourses.filter((c) => !newIdSet.has(c.id) && isNeedsReview(c));
+    const aiTargets = [...unreviewedNew, ...unreviewedExisting].slice(0, AI_BATCH_LIMIT);
+
+    if (aiTargets.length > 0) {
+      console.log(`🤖 Gemini AI 자유 검토 시작: 총 ${aiTargets.length}개 (신규 ${Math.min(unreviewedNew.length, aiTargets.length)}개 + 기존 미검토 ${Math.max(0, aiTargets.length - unreviewedNew.length)}개)`);
+      for (const course of aiTargets) {
+        const reviewed = await reviewCourseWithGemini(course, Array.from(existingTagSet));
+        if (reviewed) {
+          upsertNormalizedClassification(tagsDb, course.id, course.name, reviewed);
+          reviewed.tags.forEach((t) => existingTagSet.add(t));
+          aiReviewedCount++;
+          console.log(`   ✨ ${course.name} (${course.id}) -> tags:[${reviewed.tags.join(', ')}] | architect:"${reviewed.architect}" (${reviewed.architectType || '-'}${reviewed.isWorldMaster ? ', 거장' : ''})`);
+        }
+        await sleep(650);
       }
-      await sleep(600);
+    } else {
+      console.log('ℹ️ 모든 코스가 이미 AI 검토 완료 상태입니다.');
     }
-  } else if (!GEMINI_API_KEY && newCourses.length > 0) {
-    console.log('ℹ️ GEMINI_API_KEY가 설정되지 않아 신규 코스 AI 태깅을 건너뜁니다.');
+  } else if (!GEMINI_API_KEY) {
+    console.log('ℹ️ GEMINI_API_KEY가 설정되지 않아 AI 검토를 건너뜁니다.');
   }
 
+  tagsDb.updatedAt = new Date().toISOString().slice(0, 10);
   await fs.writeFile(DATA_FILE, JSON.stringify(mergedCourses), 'utf-8');
-  console.log(`✅ 저장 완료! 총 ${mergedCourses.length}개 코스 (신규 ${newCourses.length} · 타수 갱신 ${gradeUpdated} · AI 태깅 ${aiTaggedCount})`);
+  await fs.writeFile(TAGS_FILE, JSON.stringify(tagsDb, null, 2), 'utf-8');
+  console.log(`✅ 저장 완료! 총 ${mergedCourses.length}개 코스 (신규 ${newCourses.length} · 타수 갱신 ${gradeUpdated} · AI 검토 ${aiReviewedCount} · 태그 ${Object.keys(tagsDb.tags).length}종 · 설계가 ${Object.keys(tagsDb.architects).length}명)`);
+}
+        await sleep(650);
+      }
+    } else {
+      console.log('ℹ️ 모든 코스가 이미 AI 검토 완료 상태입니다.');
+    }
+  } else if (!GEMINI_API_KEY) {
+    console.log('ℹ️ GEMINI_API_KEY가 설정되지 않아 AI 검토를 건너뜁니다.');
+  }
+
+  tagsDb.updatedAt = new Date().toISOString().slice(0, 10);
+  await fs.writeFile(DATA_FILE, JSON.stringify(mergedCourses), 'utf-8');
+  await fs.writeFile(TAGS_FILE, JSON.stringify(tagsDb, null, 2), 'utf-8');
+  console.log(`✅ 저장 완료! 총 ${mergedCourses.length}개 코스 (신규 ${newCourses.length} · 타수 갱신 ${gradeUpdated} · AI 검토 ${aiReviewedCount} · 태그 DB ${Object.keys(tagsDb.courses).length}개)`);
 }
 
 main().catch((err) => {
