@@ -22,6 +22,7 @@ const MODEL_CANDIDATES = [
   'gemini-3.6-flash'
 ];
 let activeModelIdx = 0;
+let useSearchGrounding = process.env.USE_GOOGLE_SEARCH !== 'false';
 const AI_BATCH_LIMIT = Math.max(1, Number(process.env.AI_BATCH_LIMIT || 30));
 
 const DEFAULT_PRIORITY_TAGS = [
@@ -208,7 +209,9 @@ async function loadCourseTags() {
 }
 
 /**
- * Gemini API (Google Search Grounding)로 단일 코스의 투어·랭킹 태그 및 설계가 조사
+ * Gemini API로 단일 코스의 투어·랭킹 태그 및 설계가 조사
+ * - 유료 키: Google Search Grounding 사용
+ * - 무료 키(429 발생 시): 검색 도구 없이 모델 기본 지식(엄격 검증 모드)으로 자동 전환
  */
 async function reviewCourseWithGemini(course, existingTags) {
   if (course.region === '가상CC') {
@@ -224,14 +227,15 @@ async function reviewCourseWithGemini(course, existingTags) {
   }
 
   const prompt = `당신은 골프 코스 리서치 및 데이터 분류 전문가입니다.
-Google 검색을 사용해 아래 골프존 등록 코스의 실제 골프장 정보를 직접 조사하고 분류하세요.
+아래 골프존 등록 코스의 실제 골프장 정보를 정확하게 검증하여 분류하세요.
 
 - 코스명: ${course.name}
 - 지역: ${course.region}
 
-[검토 항목 및 기준]
-1. 설계가 조사 (필수 검색):
-   - 실제 골프장의 코스 설계가(또는 주요 리뉴얼 설계가)를 검색해 한글 이름으로 "architect"에 기입하세요. (확실히 확인되지 않으면 "")
+[검토 항목 및 엄격한 기준]
+1. 설계가 조사:
+   - 실제 골프장의 코스 설계가(또는 주요 리뉴얼 설계가)를 한글 이름으로 "architect"에 기입하세요.
+   - 확실히 아는 사실이 아니면 절대 추측하지 말고 반드시 ""로 비워두세요.
    - "architectType":
      * 해외 설계가(또는 해외 설계회사)면 "foreign"
      * 국내 설계가(또는 국내 설계회사)면 "domestic"
@@ -241,34 +245,56 @@ Google 검색을 사용해 아래 골프존 등록 코스의 실제 골프장 �
 
 2. 공식 투어 · 국제대회 · 공신력 있는 랭킹 태그 ("tags"):
    - 기존 DB에서 사용 중인 태그 표기(참고용, 제한 목록 아님): ${JSON.stringify(existingTags)}
-   - 위 태그와 같은 의미라면 표기를 통일해 사용하되, 실제 검색으로 검증된 공식 투어·국제대회·공신력 있는 랭킹이 있다면 간결한 명칭(15자 이내, # 제외)으로 자유롭게 추가하세요.
+   - 위 태그와 같은 의미라면 표기를 통일해 사용하되, 확실히 검증된 공식 투어·국제대회·공신력 있는 랭킹이 있다면 간결한 명칭(15자 이내, # 제외)으로 추가하세요.
    - 지역명이나 주관적 수식어(예: 명문, 오션뷰, 산악형, 가성비 등)는 tags에 넣지 마세요.
-   - 검색 근거가 불확실한 항목은 추측하지 말고 비워두세요.
+   - 조금이라도 불확실하거나 애매한 투어 이력은 절대 추측하지 말고 빈 배열 []로 두세요.
 
 3. 한 줄 요약 ("note"):
-   - 확인된 설계가 및 주요 투어/랭킹 근거를 1줄(100자 이내)로 요약하세요. 특이사항이 없으면 "".
+   - 확인된 설계가 및 주요 투어/랭킹 근거를 1줄(100자 이내)로 요약하세요. 확실한 특이사항이 없으면 "".
 
 반드시 아래 JSON 객체만 출력하고 다른 설명이나 마크다운은 붙이지 마세요:
 {"tags":[],"architect":"","architectType":"","isWorldMaster":false,"note":""}`;
+
+  let rateLimitRetried = false;
 
   while (activeModelIdx < MODEL_CANDIDATES.length) {
     const currentModel = MODEL_CANDIDATES[activeModelIdx];
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
+    const requestBody = {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.1 }
+    };
+    if (useSearchGrounding) {
+      requestBody.tools = [{ google_search: {} }];
+    }
+
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          tools: [{ google_search: {} }],
-          generationConfig: { temperature: 0.1 }
-        })
+        body: JSON.stringify(requestBody)
       });
 
       if (!res.ok) {
         const errBody = await res.text().catch(() => '');
         const shortErr = errBody.replace(/\s+/g, ' ').slice(0, 220);
+
+        // 무료 티어에서 Google Search Grounding이 429로 차단된 경우 자동 해제 후 즉시 재시도
+        if (res.status === 429 && useSearchGrounding) {
+          useSearchGrounding = false;
+          console.log('ℹ️ 무료 API 키에서는 Google Search Grounding이 제한(429)되므로, 일반 모델 호출(엄격 검증 모드)로 자동 전환합니다.');
+          continue;
+        }
+
+        // 일반 호출에서 일시적 RPM 제한(429)이 걸린 경우 5초 대기 후 1회 재시도
+        if (res.status === 429 && !rateLimitRetried) {
+          rateLimitRetried = true;
+          console.warn(`⏳ [${currentModel}] 분당 요청 제한(429) 감지 — 5초 대기 후 재시도합니다...`);
+          await sleep(5000);
+          continue;
+        }
+
         console.warn(`⚠️ Gemini API 오류 [${currentModel}] (${course.name}): HTTP ${res.status} ${shortErr}`);
         if (res.status === 404 && activeModelIdx + 1 < MODEL_CANDIDATES.length) {
           activeModelIdx++;
@@ -364,7 +390,7 @@ async function main() {
       reviewedCount++;
       console.log(`   ✨ [${reviewedCount}/${targets.length}] ${course.name} (${course.id}) -> tags:[${result.tags.join(', ')}] | architect:"${result.architect}" (${result.architectType || '-'}${result.isWorldMaster ? ', 거장' : ''})`);
     }
-    await sleep(650);
+    await sleep(1500);
   }
 
   tagsDb.updatedAt = new Date().toISOString().slice(0, 10);
