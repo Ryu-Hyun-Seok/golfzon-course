@@ -615,20 +615,6 @@ async function main() {
   await fs.writeFile(TAGS_FILE, JSON.stringify(tagsDb, null, 2), 'utf-8');
   console.log(`✅ 저장 완료! 총 ${mergedCourses.length}개 코스 (신규 ${newCourses.length} · 타수 갱신 ${gradeUpdated} · AI 검토 ${aiReviewedCount} · 태그 ${Object.keys(tagsDb.tags).length}종 · 설계가 ${Object.keys(tagsDb.architects).length}명)`);
 }
-        await sleep(650);
-      }
-    } else {
-      console.log('ℹ️ 모든 코스가 이미 AI 검토 완료 상태입니다.');
-    }
-  } else if (!GEMINI_API_KEY) {
-    console.log('ℹ️ GEMINI_API_KEY가 설정되지 않아 AI 검토를 건너뜁니다.');
-  }
-
-  tagsDb.updatedAt = new Date().toISOString().slice(0, 10);
-  await fs.writeFile(DATA_FILE, JSON.stringify(mergedCourses), 'utf-8');
-  await fs.writeFile(TAGS_FILE, JSON.stringify(tagsDb, null, 2), 'utf-8');
-  console.log(`✅ 저장 완료! 총 ${mergedCourses.length}개 코스 (신규 ${newCourses.length} · 타수 갱신 ${gradeUpdated} · AI 검토 ${aiReviewedCount} · 태그 DB ${Object.keys(tagsDb.courses).length}개)`);
-}
 
 main().catch((err) => {
   console.error('❌ 주간 업데이트 실패:', err);
