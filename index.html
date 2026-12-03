@@ -772,11 +772,20 @@
                 return state.isTenScaleDiff ? (n / 2) : n;
             };
 
-           // 1. Collect valid grade over/under par for percentile calculation
+           // 18홀 기준 실제 Par 합계 계산 (27홀·36홀 코스의 P108·P144 왜곡 방지)
+            const get18HolePar = (c) => {
+                if (Array.isArray(c.holeData) && c.holeData.length > 0) {
+                    return c.holeData.slice(0, 18).reduce((sum, row) => sum + (Number(row[0]) || 4), 0);
+                }
+                const rawPar = Number(c.par) || 72;
+                return rawPar <= 74 ? rawPar : 72;
+            };
+
+            // 1. Collect valid grade over/under par for percentile calculation
             const validOverPars = [];
             for (const c of state.courses) {
                 const hit = Number(c.gradeAvg?.[gradeCode]);
-                const par = Number(c.par) || 72;
+                const par = get18HolePar(c);
                 if (hit > 0) validOverPars.push(hit - par);
             }
             validOverPars.sort((a, b) => a - b);
@@ -841,7 +850,7 @@
                 else if (girRate >= 60) tier = 'optimal';
 
                 // Grade hit & over/under par percentile (0% = easiest, 100% = hardest)
-                const coursePar = Number(course.par) || 72;
+                const coursePar = get18HolePar(course);
                 const gradeHit = Number(course.gradeAvg?.[gradeCode]) || null;
                 let gradeOverPar = null;
                 let gradeDelta = null;
@@ -887,6 +896,7 @@
                         hardCnt,
                         girCount,
                         holeCount,
+                        par18: coursePar,
                         girRate,
                         tier,
                         p3Avg: p3Cnt > 0 ? Math.round(p3Sum / p3Cnt) : 0,
@@ -1392,7 +1402,7 @@
                                 </div>
                                 <div class="text-right">
                                     <div class="text-[11px] font-semibold text-slate-500">Par / 홀수</div>
-                                    <div class="text-sm sm:text-base font-extrabold text-slate-800 mt-0.5">P${course.par || 72} · ${a.holeCount}H</div>
+                                    <div class="text-sm sm:text-base font-extrabold text-slate-800 mt-0.5">P${a.par18} · ${a.holeCount}H</div>
                                 </div>
                             </div>
                             <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/70">
