@@ -976,8 +976,11 @@
                     return (a._analysis.easyCnt - b._analysis.easyCnt) * dir;
                 }
                 if (state.sortBy === 'gradeHit') {
-                    const ah = a._analysis.gradeOverPar ?? 999;
-                    const bh = b._analysis.gradeOverPar ?? 999;
+                    const ah = a._analysis.gradeOverPar;
+                    const bh = b._analysis.gradeOverPar;
+                    if (ah === null && bh === null) return 0;
+                    if (ah === null) return 1;
+                    if (bh === null) return -1;
                     return (ah - bh) * dir;
                 }
                 if (state.sortBy === 'courseDiff') {
