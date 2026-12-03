@@ -772,18 +772,19 @@
                 return state.isTenScaleDiff ? (n / 2) : n;
             };
 
-            // 1. Collect valid grade hits for percentile calculation
-            const validHits = [];
+           // 1. Collect valid grade over/under par for percentile calculation
+            const validOverPars = [];
             for (const c of state.courses) {
                 const hit = Number(c.gradeAvg?.[gradeCode]);
-                if (hit > 0) validHits.push(hit);
+                const par = Number(c.par) || 72;
+                if (hit > 0) validOverPars.push(hit - par);
             }
-            validHits.sort((a, b) => a - b);
-            const gradeAvgMean = validHits.length > 0
-                ? validHits.reduce((s, v) => s + v, 0) / validHits.length
-                : (GRADE_META[gradeCode]?.baseHit || 85);
+            validOverPars.sort((a, b) => a - b);
+            const gradeOverParMean = validOverPars.length > 0
+                ? validOverPars.reduce((s, v) => s + v, 0) / validOverPars.length
+                : ((GRADE_META[gradeCode]?.baseHit || 85) - 72);
 
-            state.gradeStats = { avg: gradeAvgMean, sortedHits: validHits };
+            state.gradeStats = { avg: gradeOverParMean, sortedHits: validOverPars };
 
             // 2. Analyze each course
             state.analyzedCourses = state.courses.map((course, courseIdx) => {
@@ -839,20 +840,23 @@
                 if (girRate >= 85 && easyCnt >= 10) tier = 'easy';
                 else if (girRate >= 60) tier = 'optimal';
 
-                // Grade hit & percentile (0% = easiest/lowest score, 100% = hardest/highest score)
+                // Grade hit & over/under par percentile (0% = easiest, 100% = hardest)
+                const coursePar = Number(course.par) || 72;
                 const gradeHit = Number(course.gradeAvg?.[gradeCode]) || null;
+                let gradeOverPar = null;
                 let gradeDelta = null;
                 let gradePercentile = null;
                 let gradeDiffBucket = null;
 
-                if (gradeHit !== null && validHits.length > 0) {
-                    gradeDelta = Math.round((gradeHit - gradeAvgMean) * 10) / 10;
+                if (gradeHit !== null && validOverPars.length > 0) {
+                    gradeOverPar = Math.round((gradeHit - coursePar) * 10) / 10;
+                    gradeDelta = Math.round((gradeOverPar - gradeOverParMean) * 10) / 10;
                     let lowerCount = 0;
-                    for (let i = 0; i < validHits.length; i++) {
-                        if (validHits[i] < gradeHit) lowerCount++;
+                    for (let i = 0; i < validOverPars.length; i++) {
+                        if (validOverPars[i] < gradeOverPar) lowerCount++;
                         else break;
                     }
-                    gradePercentile = Math.max(1, Math.min(99, Math.round((lowerCount / validHits.length) * 100)));
+                    gradePercentile = Math.max(1, Math.min(99, Math.round((lowerCount / validOverPars.length) * 100)));
                     if (gradePercentile <= 33) gradeDiffBucket = 'easy';
                     else if (gradePercentile <= 66) gradeDiffBucket = 'medium';
                     else gradeDiffBucket = 'hard';
@@ -889,6 +893,7 @@
                         p4Avg: p4Cnt > 0 ? Math.round(p4Sum / p4Cnt) : 0,
                         p5Avg: p5Cnt > 0 ? Math.round(p5Sum / p5Cnt) : 0,
                         gradeHit,
+                        gradeOverPar,
                         gradeDelta,
                         gradePercentile,
                         gradeDiffBucket,
@@ -971,9 +976,10 @@
                     return (a._analysis.easyCnt - b._analysis.easyCnt) * dir;
                 }
                 if (state.sortBy === 'gradeHit') {
-                    const ah = a._analysis.gradeHit ?? 999;
-                    const bh = b._analysis.gradeHit ?? 999;
+                    const ah = a._analysis.gradeOverPar ?? 999;
+                    const bh = b._analysis.gradeOverPar ?? 999;
                     return (ah - bh) * dir;
+                }
                 }
                 if (state.sortBy === 'courseDiff') {
                     const diff = ((a.courseDiff || 0) - (b.courseDiff || 0)) * dir;
@@ -1299,11 +1305,15 @@
                     pctCls = 'bg-amber-100 text-amber-800';
                 }
 
+                const overParVal = a.gradeOverPar;
+                const overParStr = overParVal === 0 ? 'E' : `${overParVal > 0 ? '+' : ''}${overParVal}`;
+
                 gradeBannerHTML = `
                     <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 px-3 py-2 flex items-center justify-between gap-2">
                         <div class="text-xs font-bold text-slate-800">
-                            ${gradeLabel} 평균 <strong class="text-sm font-black text-slate-950">${Math.round(a.gradeHit)}타</strong>
-                            <span class="${deltaColor} ml-1">(${deltaSign}${a.gradeDelta}타)</span>
+                            ${gradeLabel} 평균 <strong class="text-sm font-black text-slate-950">${overParStr}</strong>
+                            <span class="text-[11px] font-semibold text-slate-500">(${Math.round(a.gradeHit)}타)</span>
+                            <span class="${deltaColor} ml-1">(${deltaSign}${a.gradeDelta})</span>
                         </div>
                         <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${pctCls} shrink-0">${pctText}</span>
                     </div>
