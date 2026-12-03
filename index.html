@@ -980,7 +980,6 @@
                     const bh = b._analysis.gradeOverPar ?? 999;
                     return (ah - bh) * dir;
                 }
-                }
                 if (state.sortBy === 'courseDiff') {
                     const diff = ((a.courseDiff || 0) - (b.courseDiff || 0)) * dir;
                     if (diff !== 0) return diff;
