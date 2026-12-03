@@ -226,30 +226,8 @@
             </div>
         </section>
 
-        <!-- 2. Filter Bar (3-Tier GIR Tabs, Region, Search, Hide Played, Sort) -->
-        <section class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm p-4 space-y-3.5">
-            <!-- 3-Tier Filter Tabs & Elevation Toggle -->
-            <div class="space-y-2.5 pb-3 border-b border-slate-100">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap items-center gap-2.5">
-                        <span class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                            <span>🎯</span> 18홀 레귤러 온(GIR) 난이도 필터
-                        </span>
-                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:bg-emerald-50/60 transition select-none" title="오르막 +100% · 내리막 -80% 보정">
-                            <input type="checkbox" id="useElevationToggle" checked class="w-3.5 h-3.5 rounded accent-[#005A3C] cursor-pointer">
-                            <span class="text-[11px] sm:text-xs font-bold text-slate-700">⛰️ 고저차 체감 반영</span>
-                            <span class="hidden sm:inline text-[10px] font-medium text-slate-400">(오르막+100% · 내리막-80%)</span>
-                        </label>
-                    </div>
-                    <span id="currentSettingBadge" class="text-[11px] font-semibold text-[#005A3C] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                        드라이버 200m · 화이트티 · 고저차 반영
-                    </span>
-                </div>
-                <div id="tierFilterTabs" class="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                    <!-- Rendered via JS -->
-                </div>
-            </div>
-
+      <!-- 2. Filter Bar (Region, Search, Elevation, Hide Played, Sort) -->
+        <section class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm p-4">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-2.5">
                     <!-- Region Dropdown -->
@@ -275,6 +253,12 @@
                         <input type="text" id="searchInput" placeholder="코스명·설계가 검색..."
                             class="w-full sm:w-52 pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600/30 focus:border-[#005A3C]">
                     </div>
+
+                    <!-- Elevation Toggle -->
+                    <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-emerald-50/60 transition select-none" title="오르막 +100% · 내리막 -80% 보정">
+                        <input type="checkbox" id="useElevationToggle" checked class="w-4 h-4 rounded accent-[#005A3C] cursor-pointer">
+                        <span class="text-xs sm:text-sm font-semibold text-slate-700">⛰️ 고저차 반영</span>
+                    </label>
 
                     <!-- Hide Played Courses Checkbox -->
                     <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-emerald-50/60 transition select-none">
@@ -1804,15 +1788,6 @@
             document.getElementById('useElevationToggle').addEventListener('change', (e) => {
                 state.useElevation = e.target.checked;
                 analyzeAllCourses();
-                renderAll();
-            });
-
-            // Tier tabs
-            document.getElementById('tierFilterTabs').addEventListener('click', (e) => {
-                const btn = e.target.closest('[data-tier-key]');
-                if (!btn) return;
-                state.selectedTier = btn.dataset.tierKey;
-                state.visibleCount = PAGE_SIZE;
                 renderAll();
             });
 
