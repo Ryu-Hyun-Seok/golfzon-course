@@ -871,9 +871,11 @@
                     else gradeDiffBucket = 'hard';
                 }
 
-                // Trap / Friendly badge logic
+               // Trap / Friendly badge logic
+                const courseStars = toStarScale(course.courseDiff);
+                const greenStars = toStarScale(course.greenDiff);
                 let styleBadge = null;
-                if (tier === 'easy' && ((gradePercentile !== null && gradePercentile >= 55) || (course.greenDiff >= 3.0 && course.courseDiff <= 2.5))) {
+                if (tier === 'easy' && ((gradePercentile !== null && gradePercentile >= 55) || (greenStars >= 3.0 && courseStars > 0 && courseStars <= 2.5))) {
                     styleBadge = { type: 'trap', text: '⚠️ 초보 함정형' };
                 } else if (tier === 'easy' && gradePercentile !== null && gradePercentile <= 30) {
                     styleBadge = { type: 'friendly', text: '✨ 라베 추천' };
@@ -979,10 +981,7 @@
             const list = state.analyzedCourses.filter((c) => matchesBaseFilters(c));
             const dir = state.sortOrder === 'desc' ? -1 : 1;
 
-            list.sort((a, b) => {
-                if (state.sortBy === 'latest') {
-                    return (b._latestIdx - a._latestIdx) * dir;
-                }
+           list.sort((a, b) => {
                 if (state.sortBy === 'latest') {
                     if (state.selectedTags.includes('__POPULAR_TOP10__')) {
                         const ar = Number(a.popularRank) || 999;
