@@ -935,6 +935,10 @@
             const tags = Array.isArray(acc.tags) ? acc.tags : [];
             const archGroups = Array.isArray(acc.architectGroups) ? acc.architectGroups : [];
             return selectedTags.some((key) => {
+                if (key === '__POPULAR_TOP10__') {
+                    const r = Number(course.popularRank) || 0;
+                    return r >= 1 && r <= 10;
+                }
                 if (key.startsWith('__ARCH_GROUP__:')) {
                     const groupKey = key.slice('__ARCH_GROUP__:'.length);
                     return archGroups.includes(groupKey);
@@ -942,7 +946,6 @@
                 return tags.includes(key);
             });
         }
-
         function matchesBaseFilters(course, ignore = {}) {
             if (!ignore.courseDiff && !matchesDiffLevel(course._courseStars, state.selectedCourseDiffs)) return false;
             if (!ignore.greenDiff && !matchesDiffLevel(course._greenStars, state.selectedGreenDiffs)) return false;
@@ -978,6 +981,14 @@
 
             list.sort((a, b) => {
                 if (state.sortBy === 'latest') {
+                    return (b._latestIdx - a._latestIdx) * dir;
+                }
+                if (state.sortBy === 'latest') {
+                    if (state.selectedTags.includes('__POPULAR_TOP10__')) {
+                        const ar = Number(a.popularRank) || 999;
+                        const br = Number(b.popularRank) || 999;
+                        if (ar !== br) return (ar - br) * (state.sortOrder === 'desc' ? 1 : -1);
+                    }
                     return (b._latestIdx - a._latestIdx) * dir;
                 }
                 if (state.sortBy === 'gir') {
@@ -1180,6 +1191,28 @@
 
             let tagHTML = `<button type="button" data-tag-key="__ALL__" class="${allTagBtnClass}">전체 태그</button>`;
 
+            // 🔥 인기 Top 10 필터 칩 (update_courses.mjs 자동 수집 연동)
+            const popularCnt = tagPool.filter((c) => {
+                const r = Number(c.popularRank) || 0;
+                return r >= 1 && r <= 10;
+            }).length;
+            if (popularCnt > 0 || state.selectedTags.includes('__POPULAR_TOP10__')) {
+                const popActive = state.selectedTags.includes('__POPULAR_TOP10__');
+                const popCls = popActive
+                    ? 'box-border h-9 px-3 rounded-lg border-2 border-[#005A3C] bg-[#005A3C] text-white active-btn-shadow text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer'
+                    : 'box-border h-9 px-3 rounded-lg border-2 border-rose-200 bg-rose-50/70 text-rose-700 hover:border-rose-300 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer';
+                const popCountCls = popActive
+                    ? 'text-[11px] font-semibold text-white/80 leading-none'
+                    : 'text-[11px] font-semibold text-rose-600 leading-none';
+
+                tagHTML += `
+                    <button type="button" data-tag-key="__POPULAR_TOP10__" class="${popCls}">
+                        <span>🔥 인기 Top 10</span>
+                        <span class="${popCountCls}">${popularCnt}</span>
+                    </button>
+                `;
+            }
+
             orderedTags.forEach((tag) => {
                 const active = state.selectedTags.includes(tag);
                 const cnt = tagCountMap.get(tag) || 0;
@@ -1284,6 +1317,10 @@
          * Shared Course Card HTML Builder (Used in BOTH Main Grid AND Random Roulette Result)
          */
         function buildCourseCardHTML(course) {
+            const popRank = Number(course.popularRank) || 0;
+            const popularBadgeHTML = (popRank >= 1 && popRank <= 10)
+                ? `<span class="inline-flex items-center gap-0.5 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700">🔥 인기 #${popRank}</span>`
+                : '';
             const a = course._analysis;
             const isPlayed = state.playedIds.has(Number(course.id));
             const teeLabel = TEE_META[state.selectedTee]?.label || '화이트티';
@@ -1376,14 +1413,15 @@
             return `
                 <article class="course-card bg-white rounded-2xl border ${isPlayed ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200/90'} p-4 sm:p-5 flex flex-col justify-between gap-3.5 shadow-xs">
                     <div class="space-y-3">
-                        <!-- Top Row: Tier + Region + Played Toggle -->
+                        <!-- Top Row: Tier + Region + Popular Rank + Played Toggle -->
                         <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-1.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${tierMeta.bg}">
                                     <span class="w-2 h-2 rounded-full ${tierMeta.dot}"></span>
                                     ${tierMeta.label}
                                 </span>
                                 <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHTML(course.region || '기타')}</span>
+                                ${popularBadgeHTML}
                             </div>
                             <button type="button" data-toggle-played="${course.id}"
                                 class="text-[11px] font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer ${isPlayed ? 'bg-[#005A3C] border-[#005A3C] text-white' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'}">
