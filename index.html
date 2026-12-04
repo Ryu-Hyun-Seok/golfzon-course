@@ -1342,12 +1342,20 @@
                 </div>
             ` : '';
 
-            // Logo or Fallback Initial
+           // Logo or Fallback Initial (클릭 시 골프존 공식 코스 상세 페이지 새 탭 연결)
             const initial = escapeHTML((course.name || 'G').trim().slice(0, 2));
             const logoUrl = normalizeGolfzonImageUrl(course.image);
-            const logoHTML = logoUrl
-                ? `<img src="${escapeHTML(logoUrl)}" alt="${escapeHTML(course.name)}" referrerpolicy="no-referrer" class="w-12 h-12 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0" onerror="this.outerHTML='<div class=\\'w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#005A3C] font-black text-xs flex items-center justify-center shrink-0\\'>${initial}</div>'">`
-                : `<div class="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-[#005A3C] font-black text-xs flex items-center justify-center shrink-0">${initial}</div>`;
+            const courseDetailUrl = (!state.isSampleMode && Number(course.id) >= 1000000)
+                ? `https://www.golfzon.com/course/detail/${encodeURIComponent(course.id)}`
+                : '';
+
+            const logoInnerHTML = logoUrl
+                ? `<img src="${escapeHTML(logoUrl)}" alt="${escapeHTML(course.name)}" referrerpolicy="no-referrer" class="w-12 h-12 rounded-xl object-contain bg-white border border-slate-200 group-hover:border-[#005A3C] group-hover:shadow-sm p-1 transition" onerror="this.outerHTML='<div class=\\'w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 group-hover:border-[#005A3C] text-[#005A3C] font-black text-xs flex items-center justify-center transition\\'>${initial}</div>'">`
+                : `<div class="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 group-hover:border-[#005A3C] text-[#005A3C] font-black text-xs flex items-center justify-center transition">${initial}</div>`;
+
+            const logoHTML = courseDetailUrl
+                ? `<a href="${courseDetailUrl}" target="_blank" rel="noopener noreferrer" title="골프존 공식 페이지에서 보기" class="group shrink-0 block rounded-xl focus:outline-none focus:ring-2 focus:ring-[#005A3C]/40">${logoInnerHTML}</a>`
+                : `<div class="shrink-0">${logoInnerHTML}</div>`;
 
             // Style badge
             const styleBadgeHTML = a.styleBadge
