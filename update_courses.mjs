@@ -246,6 +246,25 @@ async function fetchGradeAverage(courseId) {
   return Object.keys(gradeAvg).length > 0 ? gradeAvg : null;
 }
 
+async function fetchPopularTop10() {
+  try {
+    const res = await golfzonFetchJson(`${BASE_URL}/course/top10`, '인기 Top10');
+    if (!res.ok || !Array.isArray(res.data) || res.data.length === 0) return null;
+    const rankMap = new Map();
+    for (const item of res.data) {
+      const id = Number(item.ciCode);
+      const rank = Number(item.rank);
+      if (id > 0 && rank >= 1 && rank <= 10) {
+        rankMap.set(id, rank);
+      }
+    }
+    return rankMap.size > 0 ? rankMap : null;
+  } catch (err) {
+    console.warn(`⚠️ 인기 Top10 조회 실패 (기존 순위 유지): ${err.message}`);
+    return null;
+  }
+}
+
 async function main() {
   console.log('🚀 골프존 코스 실측 DB 업데이트를 시작합니다...');
   const existingMap = await loadExistingCourses();
@@ -257,30 +276,43 @@ async function main() {
   }
   console.log(`📋 최신 목록 수집 완료: ${latestList.length}개 코스`);
 
+  const popularRankMap = await fetchPopularTop10();
+  if (popularRankMap) {
+    console.log(`🔥 인기 Top 10 수집 완료: ${popularRankMap.size}개 코스`);
+  }
+
   const mergedCourses = [];
   const newCourses = [];
   const needHoleFetch = [];
 
   for (const latest of latestList) {
     const prev = existingMap.get(latest.id);
-    if (prev) {
-      const merged = {
-        ...prev,
-        name: latest.name || prev.name,
-        region: latest.region || prev.region,
-        image: latest.image || prev.image || '',
-        courseDiff: latest.courseDiff || prev.courseDiff || 0,
-        greenDiff: latest.greenDiff || prev.greenDiff || 0
-      };
-      if (!Array.isArray(merged.holeData) || merged.holeData.length === 0) {
-        needHoleFetch.push(merged);
-      }
-      mergedCourses.push(merged);
-    } else {
-      mergedCourses.push(latest);
-      newCourses.push(latest);
-      needHoleFetch.push(latest);
+    const courseObj = prev
+      ? {
+          ...prev,
+          name: latest.name || prev.name,
+          region: latest.region || prev.region,
+          image: latest.image || prev.image || '',
+          courseDiff: latest.courseDiff || prev.courseDiff || 0,
+          greenDiff: latest.greenDiff || prev.greenDiff || 0
+        }
+      : { ...latest };
+
+    if (popularRankMap) {
+      const rank = popularRankMap.get(courseObj.id);
+      if (rank) courseObj.popularRank = rank;
+      else delete courseObj.popularRank;
     }
+
+    if (prev) {
+      if (!Array.isArray(courseObj.holeData) || courseObj.holeData.length === 0) {
+        needHoleFetch.push(courseObj);
+      }
+    } else {
+      newCourses.push(courseObj);
+      needHoleFetch.push(courseObj);
+    }
+    mergedCourses.push(courseObj);
   }
 
   console.log(`🆕 신규 코스: ${newCourses.length}개 · 18홀 수집 대상: ${needHoleFetch.length}개`);
