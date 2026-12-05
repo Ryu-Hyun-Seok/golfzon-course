@@ -280,6 +280,7 @@
                             <option value="gir">레귤러 온(GIR)</option>
                             <option value="gradeHit">내 등급 평균 타수</option>
                             <option value="courseDiff">코스 난이도</option>
+                            <option value="greenDiff">그린 난이도</option>
                             <option value="name">이름</option>
                         </select>
                         <button id="sortOrderBtn" type="button" title="정렬 방향 전환"
@@ -1007,6 +1008,11 @@
                     const diff = ((a.courseDiff || 0) - (b.courseDiff || 0)) * dir;
                     if (diff !== 0) return diff;
                     return ((a.greenDiff || 0) - (b.greenDiff || 0)) * dir;
+                }
+                if (state.sortBy === 'greenDiff') {
+                    const diff = ((a.greenDiff || 0) - (b.greenDiff || 0)) * dir;
+                    if (diff !== 0) return diff;
+                    return ((a.courseDiff || 0) - (b.courseDiff || 0)) * dir;
                 }
                 return String(a.name || '').localeCompare(String(b.name || ''), 'ko') * dir;
             });
