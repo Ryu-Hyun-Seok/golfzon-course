@@ -1183,91 +1183,104 @@
                 }
             });
 
+            // 최상위 명문 골드 강조 태그 정의
+            const PRESTIGE_TAG_META = [
+                { key: '메이저', label: '🏆 메이저' },
+                { key: '세계 100대', label: '🌍 세계 100대' },
+                { key: '대한민국 베스트', label: '⭐ 대한민국 베스트' }
+            ];
+            const prestigeTagKeys = new Set(PRESTIGE_TAG_META.map((t) => t.key));
+
             const orderedTags = [
-                ...tagOrder.filter((t) => tagCountMap.get(t) > 0 || state.selectedTags.includes(t)),
-                ...Array.from(allKnownTags).filter((t) => !tagOrder.includes(t) && (tagCountMap.get(t) > 0 || state.selectedTags.includes(t)))
+                ...tagOrder.filter((t) => !prestigeTagKeys.has(t) && (tagCountMap.get(t) > 0 || state.selectedTags.includes(t))),
+                ...Array.from(allKnownTags).filter((t) => !prestigeTagKeys.has(t) && !tagOrder.includes(t) && (tagCountMap.get(t) > 0 || state.selectedTags.includes(t)))
             ];
 
+            const orderedGroupKeys = [
+                ...state.architectGroupOrder,
+                ...Object.keys(state.architectGroups || {}).filter((k) => !state.architectGroupOrder.includes(k))
+            ];
+            const specialArchGroupKeys = orderedGroupKeys.filter((k) => Boolean(state.architectGroups?.[k]?.isSpecial));
+            const normalArchGroupKeys = orderedGroupKeys.filter((k) => !state.architectGroups?.[k]?.isSpecial);
+
+            const buildTagButton = (filterKey, label, cnt, variant = 'normal') => {
+                const active = state.selectedTags.includes(filterKey);
+                let cls = 'box-border h-9 px-3 rounded-lg border-2 border-transparent bg-[#F4F6F8] text-[#333333] hover:border-slate-300 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer';
+                let countCls = 'text-[11px] font-semibold text-[#4E5968] leading-none';
+
+                if (active) {
+                    cls = 'box-border h-9 px-3 rounded-lg border-2 border-[#005A3C] bg-[#005A3C] text-white active-btn-shadow text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer';
+                    countCls = 'text-[11px] font-semibold text-white/80 leading-none';
+                } else if (variant === 'popular') {
+                    cls = 'box-border h-9 px-3 rounded-lg border-2 border-rose-200 bg-rose-50/70 text-rose-700 hover:border-rose-300 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer';
+                    countCls = 'text-[11px] font-semibold text-rose-600 leading-none';
+                } else if (variant === 'gold') {
+                    cls = 'box-border h-9 px-3 rounded-lg border-2 border-amber-300 bg-amber-50/70 text-amber-900 hover:border-amber-400 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer';
+                    countCls = 'text-[11px] font-semibold text-amber-700 leading-none';
+                }
+
+                return `
+                    <button type="button" data-tag-key="${escapeHTML(filterKey)}" class="${cls}">
+                        <span>${escapeHTML(label)}</span>
+                        <span class="${countCls}">${cnt}</span>
+                    </button>
+                `;
+            };
+
             const isAllTagActive = state.selectedTags.length === 0;
-            // "전체 태그" button: Active = #005A3C filled, Inactive = White background + #005A3C outline
             const allTagBtnClass = isAllTagActive
                 ? 'box-border h-9 px-3.5 rounded-lg border-2 border-[#005A3C] bg-[#005A3C] text-white active-btn-shadow text-xs font-extrabold inline-flex items-center justify-center transition cursor-pointer'
                 : 'box-border h-9 px-3.5 rounded-lg border-2 border-[#005A3C] bg-white text-[#005A3C] hover:bg-emerald-50 text-xs font-extrabold inline-flex items-center justify-center transition cursor-pointer';
 
+            // 1) 전체 태그
             let tagHTML = `<button type="button" data-tag-key="__ALL__" class="${allTagBtnClass}">전체 태그</button>`;
 
-            // 🔥 인기 Top 10 필터 칩 (update_courses.mjs 자동 수집 연동)
+            // 2) 🔥 인기 Top 10 (로즈 강조)
             const popularCnt = tagPool.filter((c) => {
                 const r = Number(c.popularRank) || 0;
                 return r >= 1 && r <= 10;
             }).length;
             if (popularCnt > 0 || state.selectedTags.includes('__POPULAR_TOP10__')) {
-                const popActive = state.selectedTags.includes('__POPULAR_TOP10__');
-                const popCls = popActive
-                    ? 'box-border h-9 px-3 rounded-lg border-2 border-[#005A3C] bg-[#005A3C] text-white active-btn-shadow text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer'
-                    : 'box-border h-9 px-3 rounded-lg border-2 border-rose-200 bg-rose-50/70 text-rose-700 hover:border-rose-300 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer';
-                const popCountCls = popActive
-                    ? 'text-[11px] font-semibold text-white/80 leading-none'
-                    : 'text-[11px] font-semibold text-rose-600 leading-none';
-
-                tagHTML += `
-                    <button type="button" data-tag-key="__POPULAR_TOP10__" class="${popCls}">
-                        <span>🔥 인기 Top 10</span>
-                        <span class="${popCountCls}">${popularCnt}</span>
-                    </button>
-                `;
+                tagHTML += buildTagButton('__POPULAR_TOP10__', '🔥 인기 Top 10', popularCnt, 'popular');
             }
 
-            orderedTags.forEach((tag) => {
-                const active = state.selectedTags.includes(tag);
-                const cnt = tagCountMap.get(tag) || 0;
-                const cls = active
-                    ? 'box-border h-9 px-3 rounded-lg border-2 border-[#005A3C] bg-[#005A3C] text-white active-btn-shadow text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer'
-                    : 'box-border h-9 px-3 rounded-lg border-2 border-transparent bg-[#F4F6F8] text-[#333333] hover:border-slate-300 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer';
-                const countCls = active
-                    ? 'text-[11px] font-semibold text-white/80 leading-none'
-                    : 'text-[11px] font-semibold text-[#4E5968] leading-none';
-
-                tagHTML += `
-                    <button type="button" data-tag-key="${escapeHTML(tag)}" class="${cls}">
-                        <span>#${escapeHTML(tag)}</span>
-                        <span class="${countCls}">${cnt}</span>
-                    </button>
-                `;
+            // 3) 골드 강조 명문 태그 3종 (메이저 · 세계 100대 · 대한민국 베스트)
+            PRESTIGE_TAG_META.forEach(({ key, label }) => {
+                const cnt = tagCountMap.get(key) || 0;
+                if (cnt > 0 || state.selectedTags.includes(key)) {
+                    tagHTML += buildTagButton(key, label, cnt, 'gold');
+                }
             });
 
-            // Architect group filters (정규화된 architectGroups 마스터 기반)
-            const orderedGroupKeys = [
-                ...state.architectGroupOrder,
-                ...Object.keys(state.architectGroups || {}).filter((k) => !state.architectGroupOrder.includes(k))
-            ];
-            orderedGroupKeys.forEach((groupKey) => {
+            // 4) 골드 강조 설계가 그룹 (👑 세계적인 거장 설계)
+            specialArchGroupKeys.forEach((groupKey) => {
                 const groupDef = state.architectGroups?.[groupKey];
                 if (!groupDef) return;
                 const filterKey = `__ARCH_GROUP__:${groupKey}`;
                 const cnt = tagPool.filter((c) => matchesTags(c, [filterKey])).length;
-                if (cnt === 0 && !state.selectedTags.includes(filterKey)) return;
-                const active = state.selectedTags.includes(filterKey);
-                const isSpecial = Boolean(groupDef.isSpecial);
-                const cls = active
-                    ? 'box-border h-9 px-3 rounded-lg border-2 border-[#005A3C] bg-[#005A3C] text-white active-btn-shadow text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer'
-                    : (isSpecial
-                        ? 'box-border h-9 px-3 rounded-lg border-2 border-amber-300 bg-amber-50/70 text-amber-900 hover:border-amber-400 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer'
-                        : 'box-border h-9 px-3 rounded-lg border-2 border-transparent bg-[#F4F6F8] text-[#333333] hover:border-slate-300 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer');
-                const countCls = active
-                    ? 'text-[11px] font-semibold text-white/80 leading-none'
-                    : (isSpecial ? 'text-[11px] font-semibold text-amber-700 leading-none' : 'text-[11px] font-semibold text-[#4E5968] leading-none');
+                if (cnt > 0 || state.selectedTags.includes(filterKey)) {
+                    tagHTML += buildTagButton(filterKey, groupDef.label || groupKey, cnt, 'gold');
+                }
+            });
 
-                tagHTML += `
-                    <button type="button" data-tag-key="${escapeHTML(filterKey)}" class="${cls}">
-                        <span>${escapeHTML(groupDef.label || groupKey)}</span>
-                        <span class="${countCls}">${cnt}</span>
-                    </button>
-                `;
+            // 5) 일반 투어 태그 (#PGA, #LPGA, #KPGA, #KLPGA 등)
+            orderedTags.forEach((tag) => {
+                const cnt = tagCountMap.get(tag) || 0;
+                tagHTML += buildTagButton(tag, `#${tag}`, cnt, 'normal');
+            });
+
+            // 6) 일반 설계가 그룹 (#해외 유명 설계가, #국내 유명 설계가)
+            normalArchGroupKeys.forEach((groupKey) => {
+                const groupDef = state.architectGroups?.[groupKey];
+                if (!groupDef) return;
+                const filterKey = `__ARCH_GROUP__:${groupKey}`;
+                const cnt = tagPool.filter((c) => matchesTags(c, [filterKey])).length;
+                if (cnt > 0 || state.selectedTags.includes(filterKey)) {
+                    tagHTML += buildTagButton(filterKey, groupDef.label || groupKey, cnt, 'normal');
+                }
             });
 
             tagBar.innerHTML = tagHTML;
-        }
 
         function renderTierTabs() {
             const container = document.getElementById('tierFilterTabs');
