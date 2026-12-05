@@ -446,12 +446,6 @@
             hard:   { label: '어려움', min: 3.51, max: 99 }
 };
 
-        const GRADE_DIFF_LEVELS = {
-            easy:   { label: '쉬움' },
-            medium: { label: '중간' },
-            hard:   { label: '어려움' }
-        };
-
         const PRIORITY_TAGS = [
             '메이저', 'PGA', 'LPGA', 'DP월드투어', 'JGTO', 'JLPGA',
             'KPGA', 'KLPGA', '세계 100대', '대한민국 베스트'
@@ -627,7 +621,6 @@
             selectedGradeDiffs: [],
             // Multi-select tags (OR within tags, AND with other filters)
             selectedTags: [],
-            selectedTier: 'all', // 'all' | 'easy' | 'optimal' | 'challenge'
             selectedRegion: 'all',
             searchQuery: '',
             hidePlayed: false,
@@ -639,7 +632,6 @@
             isTenScaleDiff: false,
             analyzedCourses: [],
             filteredCourses: [],
-            gradeStats: { avg: 85, sortedHits: [] },
             // Lightbox state
             lightboxCourse: null,
             lightboxHoleIdx: 0,
@@ -794,7 +786,6 @@
                 ? validOverPars.reduce((s, v) => s + v, 0) / validOverPars.length
                 : ((GRADE_META[gradeCode]?.baseHit || 85) - 72);
 
-            state.gradeStats = { avg: gradeOverParMean, sortedHits: validOverPars };
 
             // 2. Analyze each course
             state.analyzedCourses = state.courses.map((course, courseIdx) => {
@@ -954,7 +945,6 @@
             if (!ignore.greenDiff && !matchesDiffLevel(course._greenStars, state.selectedGreenDiffs)) return false;
             if (!ignore.gradeDiff && !matchesGradeDiffLevel(course._analysis.gradeDiffBucket, state.selectedGradeDiffs)) return false;
             if (!ignore.tags && !matchesTags(course, state.selectedTags)) return false;
-            if (!ignore.tier && state.selectedTier !== 'all' && course._analysis.tier !== state.selectedTier) return false;
 
             if (!ignore.region && state.selectedRegion !== 'all') {
                 if (state.selectedRegion === '해외') {
@@ -1043,12 +1033,6 @@
                     ? `grade-btn box-border h-10 px-2 rounded-lg border-2 ${activeStyle} active-btn-shadow flex items-center justify-center transition cursor-pointer`
                     : 'grade-btn box-border h-10 px-2 rounded-lg border-2 border-transparent bg-[#F4F6F8] text-[#333333] hover:border-slate-300 flex items-center justify-center transition cursor-pointer';
             });
-
-            const badge = document.getElementById('currentSettingBadge');
-            if (badge) {
-                const teeLabel = TEE_META[state.selectedTee]?.label || '화이트티';
-                badge.textContent = `드라이버 ${state.driverDistance}m · ${teeLabel}${state.useElevation ? ' · 고저차 반영' : ''}`;
-            }
         }
 
         function renderPurposeAndTags() {
@@ -1068,10 +1052,10 @@
             }
 
             // Cross-filtered counts so numbers feel responsive & accurate
-            const coursePool = state.analyzedCourses.filter((c) => matchesBaseFilters(c, { courseDiff: true, tier: true }));
-            const greenPool  = state.analyzedCourses.filter((c) => matchesBaseFilters(c, { greenDiff: true, tier: true }));
-            const gradePool  = state.analyzedCourses.filter((c) => matchesBaseFilters(c, { gradeDiff: true, tier: true }));
-            const tagPool    = state.analyzedCourses.filter((c) => matchesBaseFilters(c, { tags: true, tier: true }));
+            const coursePool = state.analyzedCourses.filter((c) => matchesBaseFilters(c, { courseDiff: true }));
+            const greenPool  = state.analyzedCourses.filter((c) => matchesBaseFilters(c, { greenDiff: true }));
+            const gradePool  = state.analyzedCourses.filter((c) => matchesBaseFilters(c, { gradeDiff: true }));
+            const tagPool    = state.analyzedCourses.filter((c) => matchesBaseFilters(c, { tags: true }));
 
             const countByDiff = (pool, field, key) => pool.filter((c) => matchesDiffLevel(c[field], [key])).length;
             const countByGradeDiff = (pool, key) => pool.filter((c) => c._analysis.gradeDiffBucket === key).length;
@@ -1281,46 +1265,6 @@
             });
 
             tagBar.innerHTML = tagHTML;
-        }
-
-        function renderTierTabs() {
-            const container = document.getElementById('tierFilterTabs');
-            if (!container) return;
-
-            const baseList = state.analyzedCourses.filter((c) => matchesBaseFilters(c, { tier: true }));
-            const total = baseList.length || 1;
-            const counts = {
-                all: baseList.length,
-                easy: baseList.filter((c) => c._analysis.tier === 'easy').length,
-                optimal: baseList.filter((c) => c._analysis.tier === 'optimal').length,
-                challenge: baseList.filter((c) => c._analysis.tier === 'challenge').length
-            };
-
-            const tabs = [
-                { key: 'all',       dot: '',            label: '전체', desc: '조건에 맞는 모든 코스 보기', count: `${counts.all}개` },
-                { key: 'easy',      dot: 'bg-emerald-500', label: '쉬움', desc: 'GIR 가능 85%↑ · 쉬움 10홀 이상', count: `${counts.easy}개 · ${Math.round((counts.easy / total) * 100)}%` },
-                { key: 'optimal',   dot: 'bg-blue-500',    label: '적정', desc: 'GIR 가능 60% 이상 · 표준 공략', count: `${counts.optimal}개 · ${Math.round((counts.optimal / total) * 100)}%` },
-                { key: 'challenge', dot: 'bg-orange-500',  label: '도전', desc: 'GIR 가능 60% 미만 · 긴 전장', count: `${counts.challenge}개 · ${Math.round((counts.challenge / total) * 100)}%` }
-            ];
-
-            container.innerHTML = tabs.map((t) => {
-                const active = state.selectedTier === t.key;
-                const cls = active
-                    ? 'box-border text-left p-3 rounded-xl border-2 border-[#005A3C] bg-[#005A3C] text-white active-btn-shadow transition cursor-pointer'
-                    : 'box-border text-left p-3 rounded-xl border-2 border-transparent bg-[#F4F6F8] hover:border-slate-300 text-[#333333] transition cursor-pointer';
-                return `
-                    <button type="button" data-tier-key="${t.key}" class="${cls}">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
-                                ${t.dot ? `<span class="w-2 h-2 rounded-full ${t.dot}"></span>` : ''}
-                                ${t.label}
-                            </span>
-                            <span class="text-[11px] font-bold ${active ? 'text-emerald-200' : 'text-slate-600'}">${t.count}</span>
-                        </div>
-                        <p class="text-[11px] mt-1 ${active ? 'text-emerald-100/80' : 'text-slate-500'} truncate">${t.desc}</p>
-                    </button>
-                `;
-            }).join('');
         }
 
         function renderStars(score, colorClass) {
@@ -1577,7 +1521,6 @@
         function renderAll() {
             renderCoreSelectors();
             renderPurposeAndTags();
-            renderTierTabs();
             applyFiltersAndSort();
             renderCourseGrid();
         }
@@ -1941,7 +1884,6 @@
                 state.selectedGreenDiffs = [];
                 state.selectedGradeDiffs = [];
                 state.selectedTags = [];
-                state.selectedTier = 'all';
                 state.selectedRegion = 'all';
                 state.searchQuery = '';
                 state.hidePlayed = false;
